@@ -5,7 +5,7 @@
       <el-button v-if="hasMore" :loading="loadingMore" @click="loadOlder">加载更早记录</el-button>
       <span v-else-if="viewItems.length && historyLoaded" class="history-end">已到最早记录</span>
     </div>
-    <el-empty v-if="!viewItems.length" description="还没有互动记录，说点什么开启故事吧" />
+    <DreamEmptyState v-if="!viewItems.length" compact title="还没有互动记录" description="在下方输入第一句话，让角色们依次回应，故事就从此开始。" hint="每次发送会生成一轮新的世界事件。" />
     <div v-else class="round-list">
       <article v-for="item in viewItems" :key="item.round.id" class="round-block" :data-round-id="item.round.id">
         <div class="round-meta"><time>{{ timeText(item.round.createTime) }}</time><span :class="`round-${item.round.status.toLowerCase()}`">{{ roundText(item.round.status) }}</span></div>
@@ -35,6 +35,7 @@
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import DreamEmptyState from '../ui/DreamEmptyState.vue'
 import { worldInteractionErrorMessage } from '../../utils/worldInteraction'
 import { buildWorldTimelineViewModel } from '../../utils/worldTimelineViewModel'
 import { calculateAnchorAdjustment, classifyTimelineUpdate, isNearBottom } from '../../utils/worldTimelineScroll'
@@ -91,5 +92,40 @@ const timeText = value => value ? new Date(value).toLocaleString('zh-CN', { mont
 </script>
 
 <style lang="scss" scoped>
-.timeline-panel{min-width:0;padding:24px;border:1px solid var(--world-border);border-radius:var(--world-radius-lg);background:var(--world-surface);box-shadow:var(--world-shadow-sm)}.timeline-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}.timeline-heading span{color:var(--world-primary);font-size:10px;font-weight:850;letter-spacing:2px}.timeline-heading h2{margin:4px 0 0;color:var(--world-ink);font-size:23px}.round-list{display:flex;flex-direction:column;gap:25px}.round-block{position:relative;padding-bottom:23px;border-bottom:1px dashed var(--world-border)}.round-block:last-child{padding-bottom:0;border-bottom:0}.round-meta{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px;color:#8b979d;font-size:11px}.round-meta span{padding:4px 9px;border-radius:999px;background:var(--world-mint-soft);color:#31735b;font-weight:750}.round-meta .round-running,.round-meta .round-pending{color:var(--world-primary-strong);background:var(--world-primary-soft)}.round-meta .round-failed{color:var(--world-danger);background:#fff0ed}.event{display:flex;align-items:flex-start;gap:10px;margin:12px 0}.user-event{justify-content:flex-end}.avatar{width:38px;height:38px;display:grid;place-items:center;flex:0 0 auto;border:3px solid #fff;border-radius:13px;color:#fff;font-weight:800;box-shadow:0 3px 10px rgba(41,76,90,.13)}.user-avatar{background:var(--world-peach);color:#6e3218}.event-body{max-width:min(78%,620px)}.event-body b{display:block;margin:0 4px 4px;color:var(--world-ink);font-size:12px}.user-event .event-body b{text-align:right}.event-body p{margin:0;padding:11px 14px;border-radius:5px 16px 16px 16px;color:var(--world-ink);line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--world-surface-blue)}.user-event .event-body p{border-radius:16px 5px 16px 16px;background:var(--world-peach-soft)}.event-body p.failed,.round-warning.failed{color:var(--world-danger);background:#fff3f1}.waiting{display:flex;align-items:center;gap:4px;margin:13px 0 0 49px;color:var(--world-muted);font-size:12px}.waiting i{width:6px;height:6px;border-radius:50%;background:var(--world-primary);animation:bounce 1.2s infinite}.waiting i:nth-child(2){animation-delay:.15s}.waiting i:nth-child(3){animation-delay:.3s}.waiting span{margin-left:6px}.round-warning{margin:10px 0 0 49px;padding:9px 12px;border-radius:10px;color:#8b5b18;background:#fff8e7}@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-4px)}}@media(max-width:620px){.timeline-panel{padding:18px}.timeline-heading{align-items:flex-start}.timeline-heading h2{font-size:20px}.timeline-heading .el-button{padding:7px 10px}.event-body{max-width:82%}.round-warning,.waiting{margin-left:0}}
+.timeline-panel{min-width:0;padding:clamp(16px,2.4vw,22px);border:1px solid var(--world-border);border-radius:20px;background:var(--world-surface);box-shadow:var(--world-shadow-inset)}
+.timeline-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.timeline-heading>div>span{color:var(--world-primary);font-family:var(--dream-font-annotation);font-size:var(--app-type-label);letter-spacing:1.4px}
+.timeline-heading h2{margin:4px 0 0;color:var(--world-ink);font-family:var(--dream-font-display);font-size:19px;font-weight:600}
+.timeline-heading .el-button{margin-left:auto}
+.history-end{color:var(--world-muted);font-size:11.5px}
+.round-list{display:flex;flex-direction:column;gap:20px}
+.round-block{position:relative;padding-bottom:18px;border-bottom:1px dashed var(--world-border)}
+.round-block:last-child{padding-bottom:0;border-bottom:0}
+.round-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:11px;color:var(--world-muted);font-size:11px}
+.round-meta span{padding:3px 8px;border:1px solid rgba(91,147,122,.2);border-radius:var(--world-radius-pill);color:var(--world-success);font-weight:600;background:var(--world-success-soft)}
+.round-meta .round-running,.round-meta .round-pending{color:var(--world-primary);border-color:rgba(199,121,144,.22);background:rgba(244,219,227,.3)}
+.round-meta .round-partial_failed{color:var(--world-warning);border-color:rgba(205,138,97,.24);background:var(--world-warning-soft)}
+.round-meta .round-failed{color:var(--world-danger);border-color:rgba(185,109,116,.24);background:var(--world-danger-soft)}
+.event{display:flex;align-items:flex-start;gap:9px;margin:10px 0;min-width:0}
+.user-event{justify-content:flex-end}
+.avatar{width:36px;height:36px;display:grid;place-items:center;flex:0 0 auto;border:2px solid rgba(255,255,255,.6);border-radius:50%;color:var(--app-text-inverse);font-weight:700;box-shadow:var(--world-shadow-sm)}
+.user-avatar{color:#6e3218}
+.event-body{min-width:0;max-width:min(80%,620px)}
+.event-body b{display:block;margin:0 3px 3px;color:var(--world-muted);font-size:11.5px;font-weight:600;overflow-wrap:anywhere}
+.user-event .event-body b{text-align:right}
+.event-body p{margin:0;padding:10px 13px;border:1px solid var(--world-border);border-radius:5px 14px 14px 14px;color:var(--world-ink);font-size:13px;line-height:1.68;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--world-surface-blue)}
+.user-event .event-body p{border-color:rgba(199,121,144,.2);border-radius:14px 5px 14px 14px;background:rgba(244,219,227,.34)}
+.event-body p.failed,.round-warning.failed{color:var(--world-danger);border-color:rgba(185,109,116,.22);background:var(--world-danger-soft)}
+.waiting{display:flex;align-items:center;gap:4px;margin:12px 0 0 45px;color:var(--world-muted);font-size:11.5px}
+.waiting i{width:5px;height:5px;border-radius:50%;background:var(--dream-rose);animation:bounce 1.2s infinite}
+.waiting i:nth-child(2){animation-delay:.15s}
+.waiting i:nth-child(3){animation-delay:.3s}
+.waiting span{margin-left:6px}
+.round-warning{margin:9px 0 0 45px;padding:8px 11px;border:1px solid rgba(205,138,97,.24);border-radius:10px;color:var(--world-warning);font-size:11.5px;line-height:1.65;background:var(--world-warning-soft);overflow-wrap:anywhere}
+.new-responses,.history-error{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;font-size:12px;color:var(--world-muted)}
+.history-error{justify-content:space-between;padding:8px 11px;border:1px solid rgba(185,109,116,.2);border-radius:10px;background:var(--world-danger-soft);color:var(--world-danger)}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-4px)}}
+@media(max-width:620px){.timeline-panel{padding:15px}.timeline-heading{align-items:flex-start;flex-wrap:wrap}.timeline-heading h2{font-size:18px}.timeline-heading .el-button{padding:6px 9px}.event-body{max-width:84%}.round-warning,.waiting{margin-left:0}}
+@media(prefers-reduced-motion:reduce){.waiting i{animation:none}}
+@media(forced-colors:active){.timeline-panel,.event-body p,.round-warning{border:1px solid CanvasText}}
 </style>
