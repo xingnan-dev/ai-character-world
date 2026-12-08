@@ -1,5 +1,5 @@
 <template>
-  <div class="character-detail-page">
+  <div class="character-detail-page dream-module">
     <header class="page-header">
       <button type="button" @click="router.push('/characters')">← 返回角色列表</button>
       <div v-if="character" class="header-actions">
@@ -10,7 +10,9 @@
     </header>
 
     <main v-loading="loading">
-      <el-empty v-if="!loading && !character" description="角色不存在" />
+      <DreamEmptyState v-if="!loading && !character" title="角色不存在" description="它可能已被删除，或这个链接已经失效。" hint="返回角色列表，选择另一位角色继续。">
+        <el-button type="primary" @click="router.push('/characters')">返回角色列表</el-button>
+      </DreamEmptyState>
       <section v-else-if="character" class="detail-card app-surface--elevated">
         <div class="profile-heading">
           <SimpleAvatar :name="character.name" :image-url="character.imageUrl" :avatar-color="character.avatarColor" :entity-key="character.id" :type="character.characterType" size="lg" />
@@ -41,7 +43,7 @@
               <el-input v-model="form.profile[field.key]" type="textarea" :rows="3" maxlength="2000" placeholder="每行一项" />
             </el-form-item>
           </div>
-          <el-form-item label="头像颜色"><el-color-picker v-model="form.avatarColor" /></el-form-item>
+          <el-form-item label="头像颜色"><el-color-picker v-model="form.avatarColor" popper-class="dream-module-popper" /></el-form-item>
           <el-form-item label="生成二维形象">
             <el-input v-model="imagePrompt" placeholder="简短外貌描述" />
             <el-button :loading="generatingImage" :disabled="!imagePrompt.trim()" @click="generateImage">生成并预览</el-button>
@@ -71,7 +73,7 @@
               <div v-for="field in profileFields" :key="field.key" class="profile-group app-surface--inset">
                 <span>{{ field.label }}</span>
                 <div v-if="profileItems(field.key).length" class="tags">
-                  <el-tag v-for="item in profileItems(field.key)" :key="item" effect="dark">{{ item }}</el-tag>
+                  <el-tag v-for="item in profileItems(field.key)" :key="item" effect="plain" class="profile-tag">{{ item }}</el-tag>
                 </div>
                 <p v-else>未设置</p>
               </div>
@@ -90,6 +92,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { confirmCharacterImage, deleteCharacter, generateCharacterImage, getCharacterById, updateCharacter } from '../api/character'
 import { buildCharacterUpdatePayload, createCharacterForm } from '../utils/characterDraft'
 import SimpleAvatar from '../components/ui/SimpleAvatar.vue'
+import DreamEmptyState from '../components/ui/DreamEmptyState.vue'
 import { useChatStore } from '../stores/chat'
 
 const route = useRoute()
@@ -177,7 +180,7 @@ async function removeCharacter() {
   if (deleting.value) return
   try {
     await ElMessageBox.confirm(`确定删除角色“${character.value.name}”吗？`, '删除角色', {
-      type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消'
+      type: 'warning', customClass: 'dream-module-message', confirmButtonText: '删除', cancelButtonText: '取消'
     })
   } catch { return }
   deleting.value = true
@@ -196,24 +199,38 @@ loadCharacter()
 </script>
 
 <style lang="scss" scoped>
-.character-detail-page{min-width:0;min-height:100%;padding:clamp(22px,4vw,48px) 24px 56px;color:var(--app-text-primary)}
-.page-header, main { width: min(900px, 100%); margin: auto; }
-.page-header{margin-bottom:24px;display:flex;justify-content:space-between;gap:12px;button{min-height:44px;padding:10px 15px;border:1px solid var(--app-border-strong);border-radius:var(--app-radius-sm);color:var(--app-accent-primary-strong);background:var(--app-surface);box-shadow:var(--app-shadow-sm)}}
-.header-actions { display: flex; gap: 10px; }
-.detail-card{min-width:0;padding:36px}
-.profile-heading{display:flex;align-items:center;gap:20px;h1{margin:7px 0 3px;font-size:clamp(26px,4vw,36px)}p{margin:0;color:var(--app-text-secondary)}}
-.details{margin-top:28px;display:grid;grid-template-columns:1fr 1fr;gap:14px;div{min-width:0;padding:18px}span,.profile-group>span{color:var(--app-text-muted);font-size:var(--app-type-metadata)}p{margin:7px 0 0;line-height:1.6;overflow-wrap:anywhere}}
-.profile-section{margin-top:28px;padding-top:22px;border-top:1px solid var(--app-border)}
-.profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.profile-group{min-width:0;padding:16px;p{color:var(--app-text-secondary)}}
-.tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
-.edit-form{margin-top:30px;padding-top:24px;border-top:1px solid var(--app-border)}
-.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
-.edit-actions { display: flex; justify-content: flex-end; gap: 10px; }
-.image-preview-grid{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px}.image-preview-card{display:flex;flex-direction:column;gap:7px;color:var(--app-text-muted);font-size:12px}.generated-preview{display:block;width:160px;height:160px;object-fit:cover;border-radius:var(--app-radius-md);border:1px solid var(--app-border-strong);background:var(--app-surface-subtle)}
-:deep(.el-form-item__label){color:var(--app-text-primary)}:deep(.el-input__wrapper),:deep(.el-textarea__inner){color:var(--app-text-primary);background:var(--app-surface-elevated);box-shadow:0 0 0 1px var(--app-border-strong) inset}:deep(.el-tag){border-color:var(--app-mint);color:var(--app-success);background:var(--app-mint-soft)}
-@media(max-width:1024px){.page-header,main{width:min(860px,100%)}.detail-card{padding:30px}}
-@media(max-width:650px){.character-detail-page{padding:22px 16px 40px}.page-header{align-items:stretch;flex-direction:column}.header-actions{width:100%}.header-actions :deep(.el-button){flex:1;margin-left:0}.detail-card{padding:23px 18px}.details,.profile-grid,.form-grid{grid-template-columns:1fr}.profile-heading{align-items:flex-start}.edit-actions{flex-direction:column-reverse}.edit-actions :deep(.el-button){width:100%;margin-left:0}}
-@media(prefers-reduced-motion:reduce){.detail-card{scroll-behavior:auto}}
+.character-detail-page{min-width:0;min-height:100%;padding:clamp(20px,3vw,34px) 24px 48px;color:var(--app-text-primary)}
+.page-header, main{width:min(900px,100%);margin:auto}
+.page-header{margin-bottom:20px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.page-header>button{min-height:38px;padding:8px 14px;border:1px solid var(--app-border-strong);border-radius:var(--app-radius-pill);color:var(--app-accent-primary-strong);background:var(--app-surface);font-size:12px;box-shadow:var(--app-shadow-sm);transition:background var(--app-motion-fast) var(--app-ease-standard),border-color var(--app-motion-fast) var(--app-ease-standard)}
+.page-header>button:hover{background:var(--app-surface-elevated);border-color:rgba(199,121,144,.4)}
+.header-actions{display:flex;flex-wrap:wrap;gap:8px}
+.detail-card{min-width:0;padding:clamp(22px,3vw,32px);border-radius:20px;background:var(--app-surface-elevated)}
+.profile-heading{display:flex;align-items:center;gap:18px}
+.profile-heading h1{margin:0 0 4px;color:var(--app-text-primary);font-size:clamp(26px,3.4vw,34px);line-height:1.25;overflow-wrap:anywhere}
+.profile-heading p{margin:0;color:var(--app-text-secondary);font-size:13px;line-height:1.65;overflow-wrap:anywhere}
+.details{margin-top:24px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.details div{min-width:0;padding:14px 16px;border:1px solid var(--app-border);border-radius:14px;background:var(--app-surface-inset)}
+.details span,.profile-group>span{color:var(--app-text-muted);font-family:var(--dream-font-annotation);font-size:var(--app-type-metadata);letter-spacing:.04em}
+.details p{margin:6px 0 0;font-size:13px;line-height:1.7;overflow-wrap:anywhere}
+.profile-section{margin-top:24px;padding-top:20px;border-top:1px solid var(--app-border)}
+.profile-section h2{margin:0 0 14px;color:var(--app-text-primary);font-family:var(--dream-font-display);font-size:19px;font-weight:600}
+.profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.profile-group{min-width:0;padding:14px 16px;border:1px solid var(--app-border);border-radius:14px;background:var(--app-surface-inset)}
+.profile-group p{color:var(--app-text-secondary);font-size:12.5px;line-height:1.65;overflow-wrap:anywhere}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.tags :deep(.el-tag){max-width:100%;height:auto;min-height:26px;padding:3px 9px;color:var(--app-accent-primary);border-color:rgba(199,121,144,.28);border-radius:var(--app-radius-pill);background:rgba(244,219,227,.28);white-space:normal;overflow-wrap:anywhere}
+.edit-form{margin-top:22px;padding-top:20px;border-top:1px solid var(--app-border)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+.edit-actions{display:flex;justify-content:flex-end;gap:10px}
+.image-preview-grid{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px}
+.image-preview-card{display:flex;flex-direction:column;gap:6px;color:var(--app-text-muted);font-size:11.5px}
+.generated-preview{display:block;width:150px;height:auto;max-width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;border:1px solid var(--app-border-strong);background:var(--app-surface-subtle)}
+:deep(.el-form-item__label){color:var(--app-text-primary);font-size:12.5px}
+:deep(.el-input__wrapper),:deep(.el-textarea__inner){color:var(--app-text-primary);background:var(--app-surface-elevated);box-shadow:0 0 0 1px var(--app-border-strong) inset}
+:deep(.el-input__wrapper.is-focus),:deep(.el-textarea__inner:focus){box-shadow:0 0 0 1px var(--app-accent-secondary) inset,0 0 0 3px rgba(199,121,144,.14)}
+@media(max-width:1024px){.page-header,main{width:min(860px,100%)}.detail-card{padding:26px}}
+@media(max-width:650px){.character-detail-page{padding:20px 16px 40px}.page-header{align-items:stretch;flex-direction:column}.header-actions{width:100%}.header-actions :deep(.el-button){flex:1;margin-left:0}.detail-card{padding:20px 16px}.details,.profile-grid,.form-grid{grid-template-columns:1fr}.profile-heading{align-items:flex-start;gap:14px}.edit-actions{flex-direction:column-reverse}.edit-actions :deep(.el-button){width:100%;margin-left:0}}
+@media(prefers-reduced-motion:reduce){.detail-card{scroll-behavior:auto}.page-header>button{transition:none}}
 @media(forced-colors:active){.detail-card,.details>div,.profile-group{border:1px solid CanvasText}}
 </style>

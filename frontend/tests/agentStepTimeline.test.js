@@ -44,7 +44,10 @@ test('default selection falls back to the last ordered step', () => assert.equal
 test('manual old-step selection survives polling', () => assert.equal(shouldFollowLatestStep(1, [step({ id: 1 }), step({ id: 2, stepNumber: 2 })]), false))
 test('latest selection follows only while it is preferred', () => assert.equal(shouldFollowLatestStep(2, [step({ id: 1 }), step({ id: 2, stepNumber: 2 })]), true))
 test('new polling steps are rendered from reactive props rather than a snapshot', () => { assert.match(timeline, /computed\(\(\)=>\[\.\.\.props\.steps\]/); assert.match(workspace, /watch\(\(\)=>visibleRun\.value\?\.steps/) })
-test('empty timeline communicates preparation', () => assert.match(timeline, /Agent is preparing the first decision\./))
+test('empty timeline communicates preparation', () => {
+  assert.match(timeline, /title="等待第一步决策"/)
+  assert.match(timeline, /Agent 正在准备第一次决策，状态会自动更新。/)
+})
 test('mobile detail uses Element Plus drawer and retains local selectedStepId', () => { assert.match(workspace, /el-drawer v-model="detailDrawerOpen"/); assert.match(workspace, /selectedStepId=ref\(null\)/) })
 test('timeline supports keyboard selection and exposes selected state', () => { assert.match(timeline, /ArrowDown/); assert.match(timeline, /aria-selected/); assert.match(timeline, /aria-current/) })
 test('long payloads are bounded and offer labelled expand collapse', () => { assert.match(payload, /max-height:420px/); assert.match(payload, /aria-label/); assert.match(payload, /is-collapsed/) })

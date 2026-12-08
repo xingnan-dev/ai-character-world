@@ -1,5 +1,5 @@
 <template>
-  <div class="personality-edit-page">
+  <div class="personality-edit-page dream-module">
     <header class="page-header">
       <button class="back-button" type="button" @click="goBack">← 返回</button>
       <div>
@@ -152,66 +152,25 @@ onMounted(loadPersonality)
 </script>
 
 <style lang="scss" scoped>
-.personality-edit-page{min-width:0;min-height:100%;padding:clamp(22px,4vw,48px) 24px 56px;color:var(--app-text-primary)}
-
-.page-header {
-  width: min(820px, 100%);
-  margin: 0 auto 24px;
-  display: flex;
-  align-items: center;
-  gap: 24px;
-
-  h1 { margin: 0 0 6px; font-size: clamp(27px,4vw,34px); }
-  p { margin: 0; color: var(--app-text-secondary); }
-}
-
-.back-button {
-  padding: 10px 16px;
-  min-height:44px;
-  border: 1px solid var(--app-border-strong);
-  border-radius: var(--app-radius-sm);
-  color: var(--app-accent-primary-strong);
-  background: var(--app-surface);
-  box-shadow:var(--app-shadow-sm);
-  cursor: pointer;
-}
-
-.edit-layout { width: min(820px, 100%); margin: 0 auto; }
-
-.form-card {
-  padding: 32px;
-  min-width:0;
-}
-
-.card-heading {
-  display: flex;
-  justify-content: flex-start;
-  align-items: center;
-  margin-bottom: 22px;
-  h2 { margin: 5px 0 0; }
-}
-
-.identity-summary{min-width:0}.eyebrow{color:var(--app-accent-primary-strong);font-size:var(--app-type-label);font-weight:800;letter-spacing:1.5px}
-.avatar-badge{display:inline-block;padding:6px 10px;border-radius:var(--app-radius-pill);color:var(--app-accent-primary-strong);background:var(--app-primary-soft);font-size:var(--app-type-metadata);font-weight:700}
-.personality-form { margin-top: 24px; }
-.form-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 10px; }
-
-:deep(.el-form-item__label) { color: var(--app-text-primary); }
-:deep(.el-input__wrapper), :deep(.el-textarea__inner) {
-  background: var(--app-surface-elevated);
-  box-shadow: 0 0 0 1px var(--app-border-strong) inset;
-  color: var(--app-text-primary);
-}
-
-@media (max-width: 1024px) { .page-header,.edit-layout { width:min(760px,100%); } }
-
-@media (max-width: 640px) {
-  .personality-edit-page { padding: 22px 16px 40px; }
-  .page-header { align-items: flex-start; flex-direction: column; gap: 14px; }
-  .form-card { padding: 22px 18px; }
-  .card-heading{align-items:flex-start}
-  .form-actions{flex-direction:column-reverse}.form-actions :deep(.el-button){width:100%;margin-left:0}
-}
-@media(prefers-reduced-motion:reduce){.form-card{scroll-behavior:auto}}
+.personality-edit-page{min-width:0;min-height:100%;padding:clamp(20px,3vw,34px) 24px 48px;color:var(--app-text-primary)}
+.page-header{width:min(820px,100%);margin:0 auto 20px;display:flex;align-items:flex-start;gap:18px}
+.page-header h1{margin:0 0 5px;color:var(--app-text-primary);font-size:var(--app-type-page-title);line-height:1.24}
+.page-header p{margin:0;color:var(--app-text-secondary);font-size:12.5px;line-height:1.7}
+.back-button{min-height:38px;flex:0 0 auto;padding:8px 14px;border:1px solid var(--app-border-strong);border-radius:var(--app-radius-pill);color:var(--app-accent-primary-strong);background:var(--app-surface);font-size:12px;box-shadow:var(--app-shadow-sm);cursor:pointer;transition:background var(--app-motion-fast) var(--app-ease-standard),border-color var(--app-motion-fast) var(--app-ease-standard)}
+.back-button:hover{background:var(--app-surface-elevated);border-color:rgba(199,121,144,.4)}
+.edit-layout{width:min(820px,100%);margin:0 auto}
+.form-card{min-width:0;padding:clamp(20px,3vw,30px);border-radius:20px;background:var(--app-surface-elevated)}
+.card-heading{display:flex;justify-content:flex-start;align-items:center;gap:16px;margin-bottom:20px}
+.card-heading h2{margin:4px 0 7px;color:var(--app-text-primary);font-family:var(--dream-font-display);font-size:24px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.identity-summary{min-width:0}
+.avatar-badge{display:inline-block;max-width:100%;padding:4px 9px;border:1px solid rgba(199,121,144,.24);border-radius:var(--app-radius-pill);color:var(--app-accent-primary);background:rgba(244,219,227,.34);font-family:var(--dream-font-annotation);font-size:11.5px;overflow-wrap:anywhere}
+.personality-form{margin-top:20px}
+.form-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:8px;padding-top:18px;border-top:1px solid var(--app-border)}
+:deep(.el-form-item__label){color:var(--app-text-primary);font-size:12.5px}
+:deep(.el-input__wrapper),:deep(.el-textarea__inner){background:var(--app-surface-elevated);box-shadow:0 0 0 1px var(--app-border-strong) inset;color:var(--app-text-primary)}
+:deep(.el-input__wrapper.is-focus),:deep(.el-textarea__inner:focus){box-shadow:0 0 0 1px var(--app-accent-secondary) inset,0 0 0 3px rgba(199,121,144,.14)}
+@media(max-width:1024px){.page-header,.edit-layout{width:min(760px,100%)}.form-card{padding:24px 20px}}
+@media(max-width:640px){.personality-edit-page{padding:20px 16px 40px}.page-header{align-items:flex-start;flex-direction:column;gap:12px}.form-card{padding:20px 16px}.card-heading{align-items:flex-start;gap:13px}.form-actions{flex-direction:column-reverse}.form-actions :deep(.el-button){width:100%;margin-left:0}}
+@media(prefers-reduced-motion:reduce){.form-card{scroll-behavior:auto}.back-button{transition:none}}
 @media(forced-colors:active){.form-card,.back-button{border:1px solid CanvasText}}
 </style>
