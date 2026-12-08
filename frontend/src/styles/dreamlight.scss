@@ -1,0 +1,136 @@
+/* Dreamlight / 浮光卷 visual language.
+   Loaded globally so shared navigation and chat drawers can use the tokens,
+   but content styling remains opt-in under `.app-shell--dreamlight`.
+   Fonts are self-hosted; licenses copied under src/assets/dreamlight/fonts/licenses. */
+
+@font-face {
+  font-family: "Dream Serif";
+  src: url("../assets/dreamlight/fonts/noto-serif-sc-600-zh.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Dream Sans";
+  src: url("../assets/dreamlight/fonts/noto-sans-sc-400-zh.woff2") format("woff2");
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Bodoni Moda";
+  src: url("../assets/dreamlight/fonts/bodoni-moda-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Bodoni Moda";
+  src: url("../assets/dreamlight/fonts/bodoni-moda-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pinyon Script";
+  src: url("../assets/dreamlight/fonts/pinyon-script-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --dream-page: #f1ecee;
+  --dream-page-deep: #e7e4eb;
+  --dream-pearl: #fffaf2;
+  --dream-pearl-soft: #f8f1ea;
+  --dream-surface: rgba(255, 250, 243, 0.72);
+  --dream-surface-soft: rgba(255, 251, 245, 0.5);
+  --dream-surface-strong: rgba(255, 252, 247, 0.94);
+  --dream-surface-ink: #2b304f;
+
+  --dream-line: rgba(58, 62, 91, 0.18);
+  --dream-line-soft: rgba(58, 62, 91, 0.1);
+  --dream-line-bright: rgba(255, 255, 255, 0.74);
+
+  --dream-ink: #252a47;
+  --dream-ink-2: #4d526e;
+  --dream-ink-3: #5e6379;
+  --dream-ink-inverse: #fff8ef;
+
+  --dream-rose: #c77990;
+  --dream-rose-deep: #96506a;
+  --dream-rose-soft: #f4dbe3;
+  --dream-rose-glow: rgba(207, 131, 153, 0.25);
+  --dream-apricot: #cd8a61;
+  --dream-apricot-soft: rgba(230, 179, 140, 0.28);
+  --dream-ice: #5f92b2;
+  --dream-ice-soft: rgba(141, 190, 214, 0.26);
+  --dream-violet: #8176a5;
+  --dream-gold: #a58855;
+  --dream-gold-soft: rgba(183, 157, 112, 0.22);
+  --dream-success: #5b937a;
+  --dream-danger: #b96d74;
+
+  --dream-radius-sm: 10px;
+  --dream-radius-md: 16px;
+  --dream-radius-lg: 24px;
+  --dream-radius-pill: 999px;
+  --dream-shadow-soft: 0 18px 46px rgba(71, 67, 91, 0.13), 0 2px 8px rgba(71, 67, 91, 0.05);
+  --dream-shadow-raised: 0 26px 60px rgba(71, 67, 91, 0.17), 0 3px 10px rgba(71, 67, 91, 0.06);
+  --dream-shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.82);
+  --dream-focus: #3f7d9f;
+  --dream-focus-ring: 0 0 0 4px rgba(122, 174, 200, 0.32);
+  --dream-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dream-motion: 240ms;
+  --dream-nav-h: 64px;
+
+  --dream-font-body: "Dream Sans", "Noto Sans SC", "PingFang SC",
+    "Microsoft YaHei", system-ui, sans-serif;
+  --dream-font-display: "Dream Serif", "Noto Serif SC", "Songti SC", serif;
+  --dream-font-latin: "Bodoni Moda", "Dream Serif", Georgia, serif;
+  --dream-font-script: "Pinyon Script", "Bodoni Moda", Georgia, serif;
+  --dream-font-annotation: "Bodoni Moda", "Dream Serif", Georgia, serif;
+}
+
+.dream-script {
+  font-family: var(--dream-font-script);
+  font-weight: 400;
+  font-style: normal;
+  letter-spacing: 0.015em;
+}
+
+.dream-display {
+  font-family: var(--dream-font-display);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.dream-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--dream-ink-3);
+  font-family: var(--dream-font-annotation);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.dream-kicker::before {
+  content: "";
+  width: 24px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--dream-rose), rgba(199, 121, 144, 0.12));
+}
+
+@media (max-width: 760px) {
+  :root {
+    --dream-nav-h: 112px;
+  }
+}

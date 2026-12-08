@@ -28,7 +28,8 @@ test('App Shell owns a bounded low-cost CSS atmosphere without remote assets', (
   assert.match(shell, /--app-content-width:1180px/)
   assert.match(shell, /radial-gradient/)
   assert.match(shell, /overflow-x:clip/)
-  assert.doesNotMatch(`${styles}\n${shell}`, /https?:\/\/|@font-face|url\(/i)
+  assert.doesNotMatch(`${styles}\n${shell}`, /https?:\/\/|@import url/i)
+  assert.match(shell, /url\("\.\.\/\.\.\/assets\/dreamlight\/art\/grain-tile\.png"\)/)
   assert.doesNotMatch(shell, /<canvas|WebGLRenderer|new THREE|requestAnimationFrame/i)
 })
 
@@ -53,13 +54,15 @@ test('navigation keeps five real routes, route semantics and keyboard focus', ()
   assert.match(nav, /aria-current/)
   assert.match(nav, /:focus-visible/)
   assert.match(nav, /min-height:44px/)
-  assert.match(nav, /is-active\{font-weight:800;background:/)
+  assert.match(nav, /is-active\{color:var\(--dream-ink\);font-weight:/)
 })
 
 test('mobile navigation remains visible at narrow widths with no duplicate drawer', () => {
   assert.match(nav, /@media\(max-width:760px\)[\s\S]*grid-template-rows:58px 48px/)
   assert.match(nav, /@media\(max-width:420px\)/)
-  assert.doesNotMatch(nav, /drawer|display:none/)
+  assert.doesNotMatch(nav, /drawer/i)
+  assert.doesNotMatch(nav, /\.app-top-nav__links\{[^}]*display:none/)
+  assert.doesNotMatch(nav, /\.app-top-nav__link\{[^}]*display:none/)
 })
 
 test('Agent consumes shared atmosphere tokens while its visual identity stays scoped', () => {
