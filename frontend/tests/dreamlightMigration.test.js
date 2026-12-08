@@ -15,6 +15,9 @@ const nav = source('../src/components/layout/AppTopNav.vue')
 const dreamStyles = source('../src/styles/dreamlight.scss')
 const store = source('../src/stores/chat.js')
 const presentation = source('../src/utils/chatSessionPresentation.js')
+const characterList = source('../src/views/CharacterList.vue')
+const worldList = source('../src/views/WorldList.vue')
+const agentWorkspace = source('../src/views/AgentWorkspace.vue')
 
 test('Home and Chat share the scoped Dreamlight shell without restyling other modules', () => {
   assert.match(app, /<AppShell v-if="route\.meta\.appShell" :dreamlight="Boolean\(route\.meta\.dreamlight\)">/)
@@ -25,6 +28,20 @@ test('Home and Chat share the scoped Dreamlight shell without restyling other mo
   assert.match(shell, /\.app-shell--dreamlight::after\{opacity:\.055/)
   assert.doesNotMatch(shell, /[^.]app-shell::before\{[^}]*var\(--dream-/)
   assert.match(main, /import '\.\/styles\/dreamlight\.scss'/)
+})
+
+test('Character, World and Agent pages share the Dreamlight shell and module surfaces', () => {
+  for (const path of ['/personality/edit/:avatarId', '/character/create', '/characters', '/character/:id', '/worlds', '/worlds/create', '/worlds/:worldId', '/worlds/:worldId/interaction', '/agent']) {
+    const escaped = path.replaceAll('/', '\\/')
+    assert.match(router, new RegExp(`path: '${escaped}'[\\s\\S]{0,220}?dreamlight: true`))
+  }
+  assert.equal((router.match(/dreamlight: true/g) || []).length, 10)
+  for (const view of [characterList, worldList, agentWorkspace]) assert.match(view, /dream-module/)
+  for (const view of [characterList, worldList, agentWorkspace]) assert.match(view, /<DreamEmptyState/)
+  assert.match(dreamStyles, /@mixin dream-module-tokens[^]*?--app-accent-primary/)
+  assert.match(dreamStyles, /\.dream-module[^]*?@include dream-module-tokens/)
+  assert.match(dreamStyles, /\.dream-module-dialog/)
+  assert.match(dreamStyles, /\.dream-module-drawer/)
 })
 
 test('Chat preserves the existing state machine, streaming, retry, recovery and deletion operations', () => {

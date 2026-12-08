@@ -1,18 +1,20 @@
 <template>
-  <div class="detail-page">
+  <div class="detail-page dream-module">
     <header class="page-header"><button @click="router.push('/worlds')">← 返回世界列表</button><div class="header-actions"><el-button v-if="world && !editing" @click="startEditing">编辑世界</el-button><el-button type="primary" :disabled="!world" @click="enterWorld">进入世界</el-button></div></header>
     <main v-loading="worldStore.loading">
       <div v-if="worldStore.error && !world" class="state-card"><p>{{ worldStore.error }}</p><el-button @click="load">重新加载</el-button></div>
-      <el-empty v-else-if="!worldStore.loading && !world" description="世界不存在或已被删除" />
+      <DreamEmptyState v-else-if="!worldStore.loading && !world" title="世界不存在或已被删除" description="这个世界可能已经结束，或者链接已经失效。" hint="回到世界列表，继续探索其他宇宙。">
+        <el-button type="primary" @click="router.push('/worlds')">返回世界列表</el-button>
+      </DreamEmptyState>
       <template v-else-if="world">
-        <section v-if="!editing" class="hero-card" :class="accentForWorld(world.id)"><div class="hero-orbit" aria-hidden="true"></div><span class="eyebrow">WORLD PROFILE</span><h1>{{ world.name }}</h1><div class="chips"><span>{{ world.atmosphere || '未设置氛围' }}</span><span>{{ world.scene || '未设置场景' }}</span></div><div class="semantic-grid"><article><b>世界背景</b><p>{{ world.background || '未设置' }}</p></article><article><b>世界规则</b><p>{{ world.rules || '未设置' }}</p></article></div><p v-if="world.sourceDescription" class="source">最初的想法：{{ world.sourceDescription }}</p></section>
+        <section v-if="!editing" class="hero-card" :class="accentForWorld(world.id)"><div class="hero-orbit" aria-hidden="true"></div><span class="eyebrow"><DuskStar :size="14" tone="rose" /> WORLD PROFILE</span><h1>{{ world.name }}</h1><div class="chips"><span>{{ world.atmosphere || '未设置氛围' }}</span><span>{{ world.scene || '未设置场景' }}</span></div><div class="semantic-grid"><article><b>世界背景</b><p>{{ world.background || '未设置' }}</p></article><article><b>世界规则</b><p>{{ world.rules || '未设置' }}</p></article></div><p v-if="world.sourceDescription" class="source">最初的想法：{{ world.sourceDescription }}</p></section>
         <el-form v-else ref="formRef" :model="form" :rules="rules" label-position="top" class="edit-card">
           <h2>编辑世界语义</h2><el-form-item label="世界名称" prop="name"><el-input v-model="form.name" maxlength="100" /></el-form-item><div class="two-columns"><el-form-item label="氛围"><el-input v-model="form.atmosphere" maxlength="500" /></el-form-item><el-form-item label="场景"><el-input v-model="form.scene" maxlength="1000" /></el-form-item></div><el-form-item label="背景"><el-input v-model="form.background" type="textarea" :rows="4" maxlength="2000" /></el-form-item><el-form-item label="规则"><el-input v-model="form.rules" type="textarea" :rows="4" maxlength="2000" /></el-form-item><div class="edit-actions"><el-button @click="editing=false">取消</el-button><el-button type="primary" :loading="saving" @click="saveWorld">保存</el-button></div>
         </el-form>
 
         <section class="cast-card"><div class="cast-heading"><div><span class="eyebrow">CAST ORDER</span><h2>参与角色</h2></div><el-button v-if="!world.participantsLocked && !editingRoster" @click="startRosterEdit">替换阵容</el-button></div><el-alert v-if="world.participantsLocked" title="已有互动记录，角色阵容已冻结；世界语义仍可编辑。" type="warning" :closable="false" show-icon />
           <WorldRosterEditor v-if="editingRoster" v-model="selectedCharacters" :characters="characters" />
-          <div v-else class="snapshot-list"><article v-for="(participant, index) in visibleWorldParticipants(world)" :key="participant.id"><span class="order">{{ index + 1 }}</span><span class="avatar" :style="{background:participant.character?.avatarColor||'#7c5cff'}">{{ participant.character?.name?.charAt(0)||'角' }}</span><div><h3>{{ participant.character?.name || '未知角色' }}</h3><p>{{ snapshotSummary(participant.character) }}</p></div></article></div>
+          <div v-else class="snapshot-list"><article v-for="(participant, index) in visibleWorldParticipants(world)" :key="participant.id"><span class="order">{{ index + 1 }}</span><span class="avatar" :style="{background:participant.character?.avatarColor||'#b97b90'}">{{ participant.character?.name?.charAt(0)||'角' }}</span><div><h3>{{ participant.character?.name || '未知角色' }}</h3><p>{{ snapshotSummary(participant.character) }}</p></div></article></div>
           <div v-if="editingRoster" class="edit-actions"><el-button @click="editingRoster=false">取消</el-button><el-button type="primary" :loading="savingRoster" :disabled="selectedCharacters.length<2||selectedCharacters.length>4" @click="saveRoster">保存阵容</el-button></div>
         </section>
       </template>
@@ -29,6 +31,8 @@ import { setWorldUserCharacter } from '../api/world'
 import { useUserStore } from '../stores/user'
 import { useWorldStore } from '../stores/world'
 import WorldRosterEditor from '../components/world/WorldRosterEditor.vue'
+import DreamEmptyState from '../components/ui/DreamEmptyState.vue'
+import DuskStar from '../components/ui/DuskStar.vue'
 import { accentForWorld, buildParticipantPayload, buildWorldSemanticPayload, createWorldForm, eligibleAiCharacters, snapshotSummary, visibleWorldParticipants } from '../utils/worldBuilder'
 import { worldInteractionLocation } from '../utils/worldNavigation'
 const route=useRoute();const router=useRouter();const worldStore=useWorldStore();const userStore=useUserStore();const world=computed(()=>worldStore.currentWorld)
@@ -45,5 +49,43 @@ onMounted(()=>{worldStore.clearTransient();userStore.getUserInfoAction();load()}
 </script>
 
 <style lang="scss" scoped>
-.detail-page{min-height:100vh;color:var(--world-ink);background:radial-gradient(circle at 2% 42%,rgba(131,205,243,.2),transparent 25%),radial-gradient(circle at 98% 23%,rgba(255,171,135,.18),transparent 26%),var(--world-bg)}.page-header,main{width:min(var(--world-content),calc(100% - 48px));margin:auto}.page-header{display:flex;justify-content:space-between;padding:30px 0 20px}.page-header button{color:var(--world-muted);font-weight:700}.header-actions{display:flex;gap:10px}.hero-card,.edit-card,.cast-card,.state-card{position:relative;margin-bottom:22px;padding:32px;border:1px solid var(--world-border);border-radius:var(--world-radius-lg);background:var(--world-surface);box-shadow:var(--world-shadow-sm)}.hero-card{overflow:hidden;border-top:5px solid var(--accent)}.hero-orbit{position:absolute;width:260px;height:190px;right:-50px;top:-85px;border:40px solid var(--accent-soft);border-radius:46% 54% 58% 42%;transform:rotate(16deg)}.accent-sky{--accent:var(--world-sky);--accent-soft:var(--world-sky-soft)}.accent-mint{--accent:var(--world-mint);--accent-soft:var(--world-mint-soft)}.accent-peach{--accent:var(--world-peach);--accent-soft:var(--world-peach-soft)}.eyebrow{position:relative;color:var(--world-primary);font-weight:800;letter-spacing:2px;font-size:11px}h1{position:relative;margin:8px 0 18px;font-size:42px;letter-spacing:-.03em}.chips{position:relative;display:flex;flex-wrap:wrap;gap:8px}.chips span{padding:6px 11px;border-radius:999px;color:var(--world-primary-strong);background:var(--world-primary-soft)}.chips span:nth-child(2){color:#763010;background:var(--world-peach-soft)}.semantic-grid{position:relative;display:grid;grid-template-columns:1.35fr 1fr;gap:14px;margin-top:26px}.semantic-grid article{padding:20px;border:1px solid #e7ecee;border-radius:var(--world-radius-md);background:#fbfdfe}.semantic-grid p,.source,.snapshot-list p{color:var(--world-muted);line-height:1.7;white-space:pre-wrap}.source{position:relative;margin-top:18px;padding:12px;border-radius:var(--world-radius-sm);background:var(--world-mint-soft)}.two-columns{display:grid;grid-template-columns:1fr 1fr;gap:18px}.edit-actions,.cast-heading{display:flex;justify-content:space-between;align-items:center}.edit-actions{justify-content:flex-end;gap:10px;margin-top:15px}.cast-card{border-top:4px solid var(--world-mint)}.snapshot-list{margin-top:18px}.snapshot-list article{display:flex;align-items:center;gap:14px;padding:14px;margin-top:9px;border:1px solid var(--world-border);border-radius:var(--world-radius-md);background:var(--world-surface-blue)}.order{width:25px;color:var(--world-primary);font-weight:800}.avatar{width:46px;height:46px;display:grid;place-items:center;flex:0 0 auto;border:3px solid #fff;border-radius:14px;color:#fff;font-weight:700;box-shadow:0 3px 10px rgba(0,0,0,.1)}.snapshot-list h3,.snapshot-list p{margin:0}.snapshot-list p{margin-top:3px}:deep(.el-form-item__label){color:var(--world-ink);font-weight:700}:deep(.el-input__wrapper),:deep(.el-textarea__inner){color:var(--world-ink);background:#fbfdfe;box-shadow:0 0 0 1px var(--world-border) inset}:deep(.el-button--primary){--el-button-bg-color:var(--world-primary);--el-button-border-color:var(--world-primary);--el-button-hover-bg-color:var(--world-primary-strong);--el-button-hover-border-color:var(--world-primary-strong)}@media(max-width:650px){.page-header,main{width:calc(100% - 32px)}.hero-card,.edit-card,.cast-card{padding:20px}.semantic-grid,.two-columns{grid-template-columns:1fr}.page-header{gap:14px;flex-direction:column}h1{font-size:34px}.hero-orbit{opacity:.5}}
+.detail-page{min-width:0;min-height:100%;padding:clamp(20px,3vw,34px) 24px 48px;color:var(--world-ink);background:transparent}
+.page-header,main{width:min(1040px,100%);margin:auto}
+.page-header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:0 0 18px}
+.page-header>button{min-height:34px;padding:6px 12px;border:1px solid var(--world-border);border-radius:var(--world-radius-pill);color:var(--world-muted);font-size:12px;background:var(--world-surface)}
+.page-header>button:hover{color:var(--world-ink);border-color:rgba(199,121,144,.36)}
+.header-actions{display:flex;flex-wrap:wrap;gap:8px}
+.hero-card,.edit-card,.cast-card,.state-card{position:relative;margin-bottom:16px;padding:clamp(20px,3vw,28px);border:1px solid var(--world-border);border-radius:20px;background:var(--world-surface);box-shadow:var(--world-shadow-inset)}
+.hero-card{overflow:hidden;border-top:3px solid var(--dream-rose)}
+.hero-orbit{position:absolute;width:210px;height:210px;right:-88px;top:-106px;border:1px solid rgba(188,126,143,.3);border-radius:50%}
+.hero-orbit::after{content:"";position:absolute;inset:34px;border:1px solid rgba(48,52,83,.12);border-radius:50%}
+.accent-sky,.accent-mint,.accent-peach{--accent:var(--world-primary);--accent-soft:var(--world-primary-soft)}
+.eyebrow{position:relative;display:inline-flex;align-items:center;gap:6px;color:var(--world-primary);font-family:var(--dream-font-annotation);font-weight:600;letter-spacing:1.4px;font-size:var(--app-type-label)}
+h1{position:relative;margin:8px 0 14px;color:var(--world-ink);font-size:clamp(28px,3.4vw,34px);line-height:1.26;letter-spacing:-.01em;overflow-wrap:anywhere}
+.chips{position:relative;display:flex;flex-wrap:wrap;gap:6px}
+.chips span{max-width:100%;padding:4px 10px;border:1px solid rgba(199,121,144,.22);border-radius:var(--world-radius-pill);color:var(--world-primary);font-size:11.5px;background:rgba(244,219,227,.28);overflow-wrap:anywhere}
+.chips span:nth-child(2){border-color:rgba(205,138,97,.2);background:rgba(246,226,207,.34)}
+.semantic-grid{position:relative;display:grid;grid-template-columns:1.35fr 1fr;gap:10px;margin-top:20px}
+.semantic-grid article{padding:16px;border:1px solid var(--world-border);border-radius:14px;background:var(--world-surface-blue)}
+.semantic-grid b{color:var(--world-primary);font-size:11.5px;letter-spacing:.06em}
+.semantic-grid p,.source,.snapshot-list p{color:var(--world-muted);font-size:12.5px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.source{position:relative;margin-top:14px;padding:10px 12px;border:1px solid var(--world-border);border-radius:var(--world-radius-sm);background:var(--world-surface-blue);font-size:12px}
+.two-columns{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+.edit-actions,.cast-heading{display:flex;justify-content:space-between;align-items:center}
+.edit-actions{justify-content:flex-end;gap:8px;margin-top:12px}
+.cast-card{border-top:3px solid var(--world-primary)}
+.cast-heading h2{margin:4px 0 0;color:var(--world-ink);font-family:var(--dream-font-display);font-size:19px;font-weight:600}
+.snapshot-list{margin-top:14px}
+.snapshot-list article{display:flex;align-items:center;gap:12px;padding:12px;margin-top:7px;border:1px solid var(--world-border);border-radius:14px;background:var(--world-surface-blue);min-width:0}
+.order{width:22px;flex:0 0 auto;color:var(--world-primary);font-family:var(--dream-font-annotation);font-size:12px;font-weight:700}
+.avatar{width:44px;height:44px;display:grid;place-items:center;flex:0 0 auto;border:1px solid rgba(255,255,255,.7);border-radius:50%;color:var(--app-text-inverse);font-weight:700;box-shadow:var(--world-shadow-sm)}
+.snapshot-list h3,.snapshot-list p{margin:0}
+.snapshot-list h3{color:var(--world-ink);font-size:13.5px;overflow-wrap:anywhere}
+.snapshot-list p{margin-top:2px;font-size:12px}
+:deep(.el-form-item__label){color:var(--world-ink);font-size:12.5px;font-weight:600}
+:deep(.el-input__wrapper),:deep(.el-textarea__inner){color:var(--world-ink);background:var(--world-surface);box-shadow:0 0 0 1px var(--world-border) inset}
+:deep(.el-input__wrapper.is-focus),:deep(.el-textarea__inner:focus){box-shadow:0 0 0 1px var(--dream-rose) inset,0 0 0 3px rgba(199,121,144,.14)}
+@media(max-width:760px){.detail-page{padding:20px 16px 36px}.hero-card,.edit-card,.cast-card,.state-card{padding:18px}.semantic-grid,.two-columns{grid-template-columns:1fr}.page-header{gap:12px;flex-direction:column}.page-header>button{width:100%}.header-actions{width:100%}.header-actions :deep(.el-button){flex:1;margin-left:0}.hero-orbit{opacity:.5}h1{font-size:clamp(27px,8vw,32px)}}
+@media(prefers-reduced-motion:reduce){.hero-orbit{transition:none}}
+@media(forced-colors:active){.hero-card,.edit-card,.cast-card,.snapshot-list article{border:1px solid CanvasText}}
 </style>

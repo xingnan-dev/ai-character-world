@@ -115,7 +115,7 @@ test('initial URL restoration loads the Run after the recent list is ready', () 
 })
 
 test('empty state is product-facing and opens the Goal composer', () => {
-  assert.equal(AGENT_EMPTY_STATE.title, 'Agent Workspace')
+  assert.equal(AGENT_EMPTY_STATE.title, '还没有执行记录')
   assert.match(AGENT_EMPTY_STATE.description, /目标/)
   assert.match(workspace, /@click="openComposer">＋ 新建目标/)
   assert.match(workspace, /title="新建 Agent Goal"/)

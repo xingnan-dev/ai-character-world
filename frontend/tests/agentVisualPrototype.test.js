@@ -8,38 +8,41 @@ const timeline = source('../src/components/agent/AgentStepTimeline.vue')
 const detail = source('../src/components/agent/AgentStepDetail.vue')
 const payload = source('../src/components/agent/AgentPayloadBlock.vue')
 const runList = source('../src/components/agent/AgentRunList.vue')
+const presentation = source('../src/utils/agentPresentation.js')
 
-test('V2 theme is scoped to the Agent page instead of global tokens', () => {
-  assert.match(workspace, /\.agent-page\{--agent-bg:/)
+test('Dreamlight theme is scoped to the Agent page through the module root', () => {
+  assert.match(workspace, /class="agent-page dream-module"/)
   assert.doesNotMatch(workspace, /:root\s*\{[^}]*--agent-/)
 })
-test('Agent atmosphere uses layered diffuse aura without a heavy rendering dependency', () => {
-  assert.match(workspace, /radial-gradient/)
-  assert.match(workspace, /filter:blur\(26px\)/)
-  assert.doesNotMatch(workspace, /canvas|three|particle/i)
-})
-test('major Agent surfaces use scoped soft glass tokens', () => {
-  assert.match(workspace, /--agent-blur/)
-  assert.match(workspace, /backdrop-filter:blur/)
-  assert.match(runList, /backdrop-filter:blur/)
+test('Agent surfaces reuse the shared Dreamlight tokens instead of a private aura palette', () => {
+  for (const token of ['--app-surface', '--app-text', '--app-accent-primary', '--app-border', '--app-danger', '--app-success']) assert.match(workspace, new RegExp(token))
+  assert.match(workspace, /var\(--dream-font-display\)/)
+  assert.doesNotMatch(workspace, /radial-gradient|filter:blur|backdrop-filter|--agent-blur|--agent-bg/)
+  assert.doesNotMatch(runList, /radial-gradient|filter:blur|backdrop-filter|agent-v2/)
+  assert.doesNotMatch(workspace, /<canvas|WebGLRenderer|new THREE|particle/i)
 })
 test('timeline has semantic endpoint, duplicate echo and tool aura identities', () => {
   assert.match(timeline, /data-decision/)
   assert.match(timeline, /DUPLICATE_TOOL_CALL/)
-  assert.match(timeline, /get_character_context/)
-  assert.match(timeline, /search_character_memory/)
-  assert.match(timeline, /get_world_context/)
+  assert.match(timeline, /FINAL/)
+  assert.match(timeline, /getToolPresentation\(step\.toolName\)/)
+  for (const tool of ['get_character_context', 'search_character_memory', 'get_world_context']) assert.match(presentation, new RegExp(tool))
 })
-test('stable payload surfaces keep JSON and text sharp', () => {
-  assert.match(payload, /color:#27343c/)
+test('stable payload surfaces keep JSON and text sharp in monospace', () => {
+  assert.match(payload, /var\(--dream-font-mono\)/)
   assert.match(payload, /white-space:pre-wrap/)
+  assert.match(payload, /overflow-wrap:anywhere/)
   assert.match(payload, /overflow:auto/)
+  assert.match(payload, /max-height:420px/)
 })
-test('prototype retains responsive drawers and lowers mobile effects', () => {
-  assert.match(workspace, /agent-v2-drawer/)
-  assert.match(workspace, /@media\(max-width:760px\)[\s\S]*--agent-blur:12px/)
+test('Agent drawers and dialog use teleported Dreamlight module classes and mobile layout', () => {
+  const drawers = workspace.match(/class="dream-module-drawer"/g) || []
+  assert.equal(drawers.length, 2)
+  assert.match(workspace, /class="dream-module-dialog"/)
+  assert.match(workspace, /append-to-body/)
+  assert.match(workspace, /@media\(max-width:760px\)[\s\S]*grid-template-columns:1fr/)
 })
-test('reduced motion disables aura, status and interaction motion', () => {
+test('reduced motion disables status and interaction motion', () => {
   assert.match(workspace, /@media\(prefers-reduced-motion:reduce\)/)
   assert.match(timeline, /@media\(prefers-reduced-motion:reduce\)/)
   assert.match(workspace, /animation:none/)

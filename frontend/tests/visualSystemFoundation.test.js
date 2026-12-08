@@ -65,11 +65,11 @@ test('mobile navigation remains visible at narrow widths with no duplicate drawe
   assert.doesNotMatch(nav, /\.app-top-nav__link\{[^}]*display:none/)
 })
 
-test('Agent consumes shared atmosphere tokens while its visual identity stays scoped', () => {
-  for (const token of ['--app-page-background','--app-shadow-floating','--app-atmosphere-pale-violet','--app-atmosphere-mist-blue','--app-atmosphere-soft-pink','--app-atmosphere-mint']) assert.match(agent, new RegExp(token))
+test('Agent consumes shared Dreamlight module tokens while its visual identity stays scoped', () => {
+  for (const token of ['--app-surface','--app-text','--app-accent-primary','--app-border','--app-danger','--app-success']) assert.match(agent, new RegExp(token))
   assert.match(agent, /<style lang="scss" scoped>/)
-  assert.match(agent, /\.agent-page\{--agent-bg:/)
-  assert.match(agent, /agent-aura-drift/)
+  assert.match(agent, /class="agent-page dream-module"/)
+  assert.doesNotMatch(agent, /\.agent-page\{--agent-bg:|agent-aura-drift|radial-gradient|backdrop-filter/)
 })
 
 test('Agent behavior files remain free of visual-foundation concerns', () => {

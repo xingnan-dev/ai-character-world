@@ -30,5 +30,25 @@ const statusClass = computed(() => `status-${(props.round?.status || 'ready').to
 </script>
 
 <style lang="scss" scoped>
-.interaction-header{width:min(var(--world-content),calc(100% - 48px));margin:auto;padding:27px 0 22px;display:grid;grid-template-columns:190px 1fr auto;align-items:center;gap:24px}.back{justify-self:start;color:var(--world-muted);font-weight:750}.world-title{text-align:center}.world-title span{color:var(--world-primary);font-size:11px;font-weight:850;letter-spacing:2px}.world-title h1{margin:4px 0;color:var(--world-ink);font-size:30px}.world-title p{color:var(--world-muted)}.round-status{display:flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid var(--world-border);border-radius:999px;color:var(--world-muted);background:#fff;font-weight:700;white-space:nowrap}.round-status i{width:8px;height:8px;border-radius:50%;background:var(--world-mint)}.status-pending i,.status-running i{background:var(--world-primary);animation:pulse 1.4s infinite}.status-partial_failed{color:#976019;background:#fff8e7}.status-failed{color:var(--world-danger);background:#fff3f1}@media(max-width:700px){.interaction-header{width:calc(100% - 32px);grid-template-columns:1fr auto;gap:12px;padding:18px 0}.world-title{grid-column:1/-1;grid-row:2;text-align:left}.world-title h1{font-size:25px}.round-status{font-size:12px}}
+.interaction-header{width:min(1120px,100%);margin:auto;padding:20px 0 16px;display:grid;grid-template-columns:160px minmax(0,1fr) auto;align-items:center;gap:16px}
+.back{justify-self:start;min-height:34px;padding:6px 12px;border:1px solid var(--world-border);border-radius:var(--world-radius-pill);color:var(--world-muted);font-size:12px;background:var(--world-surface)}
+.back:hover{color:var(--world-ink);border-color:rgba(199,121,144,.36)}
+.world-title{min-width:0}
+.world-title span{color:var(--world-primary);font-family:var(--dream-font-annotation);font-size:var(--app-type-label);font-weight:600;letter-spacing:1.4px}
+.world-title h1{margin:4px 0 2px;color:var(--world-ink);font-size:clamp(22px,2.6vw,28px);line-height:1.28;overflow-wrap:anywhere}
+.world-title p{margin:0;color:var(--world-muted);font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.round-status{display:flex;align-items:center;gap:7px;padding:6px 11px;border:1px solid var(--world-border);border-radius:var(--world-radius-pill);color:var(--world-muted);font-size:11.5px;font-weight:600;white-space:nowrap;background:var(--world-surface)}
+.round-status i{width:7px;height:7px;border-radius:50%;background:var(--world-success)}
+.status-pending,.status-running{color:var(--world-primary);background:rgba(244,219,227,.32)}
+.status-pending i,.status-running i{background:var(--dream-rose);animation:pulse 1.4s infinite}
+.status-completed{color:var(--world-success)}
+.status-completed i{background:var(--world-success)}
+.status-partial_failed{color:var(--world-warning);border-color:rgba(205,138,97,.24);background:var(--world-warning-soft)}
+.status-partial_failed i{background:var(--dream-apricot)}
+.status-failed{color:var(--world-danger);border-color:rgba(185,109,116,.24);background:var(--world-danger-soft)}
+.status-failed i{background:var(--world-danger)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@media(max-width:700px){.interaction-header{grid-template-columns:1fr auto;gap:10px;padding:16px 0}.world-title{grid-column:1/-1;grid-row:2}.world-title h1{font-size:23px}.round-status{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.status-pending i,.status-running i{animation:none}.back{transition:none}}
+@media(forced-colors:active){.back,.round-status{border:1px solid CanvasText}}
 </style>

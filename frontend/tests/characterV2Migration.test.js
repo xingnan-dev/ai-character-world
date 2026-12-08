@@ -76,7 +76,7 @@ test('Character pages consume shared V2 surfaces and tokens', () => {
 test('Character pages retain desktop, tablet and mobile overflow guards', () => {
   for (const page of pages) {
     assert.match(page, /min-width:0/)
-    assert.match(page, /@media\(max-width:1024px\)|@media \(max-width: 1024px\)/)
+    assert.match(page, /@media\s*\(max-width:\s*1024px\)/)
     assert.match(page, /@media\s*\(max-width:\s*(?:860|650|640|620|600)px\)/)
   }
 })
