@@ -239,7 +239,7 @@ export const summarizeAgentGoal = (goal, length = 72) => {
 }
 
 export const AGENT_EMPTY_STATE = Object.freeze({
-  title: 'Agent Workspace',
+  title: '还没有执行记录',
   description: '给 Agent 一个目标，并查看它如何使用上下文和工具完成任务。',
   actionLabel: '新建目标（下一阶段开放）'
 })
