@@ -8,8 +8,8 @@ const chat = read('../src/views/Chat.vue')
 const world = read('../src/views/WorldDetail.vue')
 
 test('Home separates the bound USER identity from AI Characters', () => {
-  assert.match(home, /userInfo\.currentUserCharacter/)
-  assert.match(home, /filter\(item=>item\.characterType==='AI'\)/)
+  assert.match(home, /userInfo\?\.currentUserCharacter/)
+  assert.match(home, /filter\(character => character\.characterType === 'AI'\)/)
   assert.doesNotMatch(home, /useAvatarStore|fetchAvatarList/)
 })
 
