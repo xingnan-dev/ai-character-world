@@ -46,6 +46,37 @@ class LlmMemoryExtractorTest {
         Mockito.verifyNoInteractions(client);
     }
 
+    @Test void explicitPreferenceCorrectionBecomesSingleValuedUpdate() {
+        Mockito.when(client.complete(Mockito.anyString(), Mockito.anyString(), Mockito.anyInt()))
+                .thenReturn(new LlmResponse("{\"memories\":[{\"type\":\"PREFERENCE\","
+                        + "\"key\":\"beverage_preference\",\"value\":\"喜欢喝茶\","
+                        + "\"evidence\":\"更正一下，我现在喜欢喝茶\",\"confidence\":0.9,"
+                        + "\"supersedes_previous\":true}]}", "mock", "m", "stop", null, null));
+        List<ExtractedMemory> result = extractor.extract("更正一下，我现在喜欢喝茶。", "");
+        assertEquals(1, result.size());
+        assertTrue(result.get(0).singleValued());
+    }
+
+    @Test void preferenceCorrectionCueIsHonoredEvenWithoutModelFlag() {
+        Mockito.when(client.complete(Mockito.anyString(), Mockito.anyString(), Mockito.anyInt()))
+                .thenReturn(new LlmResponse("{\"memories\":[{\"type\":\"PREFERENCE\","
+                        + "\"key\":\"beverage_preference\",\"value\":\"不再喜欢喝白水\","
+                        + "\"evidence\":\"不再喜欢喝白水了\",\"confidence\":0.9}]}", "mock", "m", "stop", null, null));
+        List<ExtractedMemory> result = extractor.extract("不再喜欢喝白水了。", "");
+        assertEquals(1, result.size());
+        assertTrue(result.get(0).singleValued());
+    }
+
+    @Test void additionalPreferenceStaysMultiValued() {
+        Mockito.when(client.complete(Mockito.anyString(), Mockito.anyString(), Mockito.anyInt()))
+                .thenReturn(new LlmResponse("{\"memories\":[{\"type\":\"PREFERENCE\","
+                        + "\"key\":\"hobby\",\"value\":\"绘画\","
+                        + "\"evidence\":\"我也喜欢绘画\",\"confidence\":0.9}]}", "mock", "m", "stop", null, null));
+        List<ExtractedMemory> result = extractor.extract("我也喜欢绘画。", "");
+        assertEquals(1, result.size());
+        assertFalse(result.get(0).singleValued());
+    }
+
     @Test void rejectsInventedValuesAndMissingOrLowConfidenceEvidence() {
         Mockito.when(client.complete(Mockito.anyString(), Mockito.anyString(), Mockito.anyInt()))
                 .thenReturn(new LlmResponse("{\"memories\":["
