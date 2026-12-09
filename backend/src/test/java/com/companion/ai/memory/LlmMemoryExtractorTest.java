@@ -86,4 +86,84 @@ class LlmMemoryExtractorTest {
                         + "]}", "mock", "m", "stop", null, null));
         assertTrue(extractor.extract("我叫小明", "").isEmpty());
     }
+
+    @Test void reasonNotPresentInUserTextCannotExpandStatedPreference() {
+        Mockito.when(client.complete(Mockito.anyString(), Mockito.anyString(), Mockito.anyInt()))
+                .thenReturn(new LlmResponse("{\"memories\":[{\"type\":\"PREFERENCE\","
+                        + "\"key\":\"dislikes_plain_water\",\"value\":\"不喜欢喝白水，因为没味道\","
+                        + "\"evidence\":\"我不喜欢喝白水\",\"confidence\":0.95}]}",
+                        "mock", "m", "stop", null, null));
+        assertTrue(extractor.extract("我不喜欢喝白水。", "").isEmpty());
+    }
+
+    @Test void assistantProposedReasonCannotBecomeUserMemory() {
+        Mockito.when(client.complete(Mockito.anyString(), Mockito.anyString(), Mockito.anyInt()))
+                .thenReturn(new LlmResponse("{\"memories\":[{\"type\":\"PREFERENCE\","
+                        + "\"key\":\"water_reason\",\"value\":\"觉得白水没味道\","
+                        + "\"evidence\":\"我不喜欢喝白水\",\"confidence\":0.95}]}",
+                        "mock", "m", "stop", null, null));
+        assertTrue(extractor.extract("我不喜欢喝白水。", "").isEmpty());
+    }
+
+    @Test void paraphraseWithoutVerbatimSourceCannotAddDetails() {
+        Mockito.when(client.complete(Mockito.anyString(), Mockito.anyString(), Mockito.anyInt()))
+                .thenReturn(new LlmResponse("{\"memories\":[{\"type\":\"PREFERENCE\","
+                        + "\"key\":\"water_preference\",\"value\":\"不爱喝没味道的水\","
+                        + "\"evidence\":\"我不喜欢喝白水\",\"confidence\":0.95}]}",
+                        "mock", "m", "stop", null, null));
+        assertTrue(extractor.extract("我不喜欢喝白水。", "").isEmpty());
+    }
+
+    @Test void explicitlyStatedReasonIsRetainedVerbatim() {
+        Mockito.when(client.complete(Mockito.anyString(), Mockito.anyString(), Mockito.anyInt()))
+                .thenReturn(new LlmResponse("{\"memories\":[{\"type\":\"PREFERENCE\","
+                        + "\"key\":\"water_preference\",\"value\":\"不喜欢喝白水，因为没味道\","
+                        + "\"evidence\":\"我不喜欢喝白水，因为没味道\",\"confidence\":0.95}]}",
+                        "mock", "m", "stop", null, null));
+        List<ExtractedMemory> result = extractor.extract("我不喜欢喝白水，因为没味道。", "");
+        assertEquals(1, result.size());
+        assertEquals("不喜欢喝白水，因为没味道", result.get(0).value());
+    }
+
+    @Test void explicitReasonIsRecoveredWhenModelDropsItFromValueButEvidenceHasIt() {
+        Mockito.when(client.complete(Mockito.anyString(), Mockito.anyString(), Mockito.anyInt()))
+                .thenReturn(new LlmResponse("{\"memories\":[{\"type\":\"PREFERENCE\","
+                        + "\"key\":\"water_preference\",\"value\":\"不喜欢喝白水\","
+                        + "\"evidence\":\"我不喜欢喝白水，因为觉得没味道\",\"confidence\":0.95}]}",
+                        "mock", "m", "stop", null, null));
+        List<ExtractedMemory> result = extractor.extract("我不喜欢喝白水，因为觉得没味道。", "");
+        assertEquals(1, result.size());
+        assertEquals("我不喜欢喝白水，因为觉得没味道", result.get(0).value());
+    }
+
+    @Test void explicitReasonIsRecoveredFromUserTextWhenEvidenceDropsIt() {
+        Mockito.when(client.complete(Mockito.anyString(), Mockito.anyString(), Mockito.anyInt()))
+                .thenReturn(new LlmResponse("{\"memories\":[{\"type\":\"PREFERENCE\","
+                        + "\"key\":\"water_preference\",\"value\":\"不喜欢喝白水\","
+                        + "\"evidence\":\"我不喜欢喝白水\",\"confidence\":0.95}]}",
+                        "mock", "m", "stop", null, null));
+        List<ExtractedMemory> result = extractor.extract("我不喜欢喝白水，因为觉得没味道。", "");
+        assertEquals(1, result.size());
+        assertEquals("我不喜欢喝白水，因为觉得没味道", result.get(0).value());
+    }
+
+    @Test void explicitReasonDoesNotAttachToUnrelatedSentence() {
+        Mockito.when(client.complete(Mockito.anyString(), Mockito.anyString(), Mockito.anyInt()))
+                .thenReturn(new LlmResponse("{\"memories\":[{\"type\":\"PREFERENCE\","
+                        + "\"key\":\"water_preference\",\"value\":\"不喜欢喝白水\","
+                        + "\"evidence\":\"我不喜欢喝白水\",\"confidence\":0.95}]}",
+                        "mock", "m", "stop", null, null));
+        List<ExtractedMemory> result = extractor.extract("我不喜欢喝白水。今天有点累，因为工作很多。", "");
+        assertEquals(1, result.size());
+        assertEquals("不喜欢喝白水", result.get(0).value());
+    }
+
+    @Test void extractionPromptRequiresPreservingExplicitReasons() {
+        Mockito.when(client.complete(Mockito.anyString(), Mockito.anyString(), Mockito.anyInt()))
+                .thenReturn(new LlmResponse("{\"memories\":[]}", "mock", "m", "stop", null, null));
+        extractor.extract("我不喜欢喝白水，因为觉得没味道。", "");
+        var prompt = org.mockito.ArgumentCaptor.forClass(String.class);
+        Mockito.verify(client).complete(Mockito.anyString(), prompt.capture(), Mockito.anyInt());
+        assertTrue(prompt.getValue().contains("preserve that reason verbatim"));
+    }
 }
