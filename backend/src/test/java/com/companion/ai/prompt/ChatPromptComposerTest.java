@@ -61,8 +61,13 @@ class ChatPromptComposerTest {
         assertThat(result.messages()).extracting(LlmMessage::content)
                 .element(4).isEqualTo("第二条回复");
         assertThat(result.messages().get(5).content()).isEqualTo("当前问题");
+        assertThat(result.messages().get(0).content())
+                .contains("不得把系统提供的记忆摘要", "只有当前聊天历史中实际出现的文字才可以作为用户原话引用",
+                        "不得把系统摘要、关系状态、成长推断或你自己先前的提议说成用户明确表达过的偏好");
         assertThat(result.messages().get(1).content()).contains("星瑶", "温柔体贴");
-        assertThat(result.messages().get(2).content()).contains("喜好：音乐");
+        assertThat(result.messages().get(2).content())
+                .contains("喜好：音乐", "记忆摘要", "不是原始记录", "当前聊天历史",
+                        "以时间最近的条目为当前偏好", "不得否认记忆的存在");
         assertThat(result.metadata()).containsEntry("userId", 10L)
                 .containsEntry("sessionId", 20L)
                 .containsEntry("avatarId", 21L)
@@ -120,7 +125,8 @@ class ChatPromptComposerTest {
         assertThat(result.messages()).extracting(LlmMessage::content)
                 .anySatisfy(content -> assertThat(content).contains(
                         "Relationship State", "TRUSTED", "earned trust", "Warm and candid",
-                        "must come from Memory or Chat History"));
+                        "must come from Memory or Chat History", "not transcripts or verbatim user quotes",
+                        "Only text that actually appears in the current Chat History may be quoted"));
         assertThat(result.metadata()).containsEntry("characterId", 71L)
                 .containsEntry("relationshipPromptVersion", "1");
         assertThat(result.messages()).extracting(LlmMessage::content)
@@ -136,7 +142,9 @@ class ChatPromptComposerTest {
         String all=result.messages().stream().map(LlmMessage::content).reduce("",(a,b)->a+"\n"+b);
         assertThat(all.indexOf("角色设定")).isLessThan(all.indexOf("A growth"));
         assertThat(all.indexOf("A relationship")).isLessThan(all.indexOf("A growth"));
-        assertThat(all).contains("最高优先级","不得根据成长状态编造记忆或关系事件","Memory 或聊天历史");
+        assertThat(all).contains("最高优先级","不得根据成长状态编造记忆或关系事件","Memory 或聊天历史",
+                "内部状态","不是用户原话","当前聊天历史中实际出现的文字才可以作为原话引用",
+                "成长状态不是记忆","我记得");
         assertThat(result.metadata()).containsEntry("growthPromptVersion","1");
     }
 
