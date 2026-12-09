@@ -1,6 +1,7 @@
 package com.companion.chat;
 
 import com.companion.ai.AiService;
+import com.companion.ai.ChatPostProcessor;
 import com.companion.ai.LlmClient;
 import com.companion.ai.exception.LlmErrorType;
 import com.companion.ai.exception.LlmProviderException;
@@ -10,10 +11,12 @@ import com.companion.entity.ChatMessage;
 import com.companion.entity.Personality;
 import com.companion.entity.enums.ChatMessageStatus;
 import com.companion.mapper.ChatMessageMapper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
@@ -24,6 +27,8 @@ import reactor.core.Disposable;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 
 @SpringBootTest
 @ActiveProfiles("soft-delete-test")
@@ -45,6 +50,17 @@ class ChatMessageLifecycleFlowIntegrationTest {
 
     @Autowired
     private TestLlmClient llmClient;
+
+    @MockBean
+    private ChatPostProcessor postProcessor;
+
+    @BeforeEach
+    void runPostProcessingInline() {
+        when(postProcessor.submit(any(), any(), any(), any(), any())).thenAnswer(invocation -> {
+            invocation.getArgument(4, Runnable.class).run();
+            return true;
+        });
+    }
 
     @Test
     void normalChatCompletesBothMessages() {

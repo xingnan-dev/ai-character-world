@@ -22,6 +22,7 @@ import reactor.core.publisher.Flux;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 @Slf4j
 @RestController
@@ -77,6 +78,7 @@ public class ChatController {
             @AuthenticationPrincipal AuthenticatedUser user,
             @Valid @RequestBody ChatSendRequest request) {
         Long userId = user.userId();
+        long requestStartedAt = System.nanoTime();
         log.info("流式聊天: userId={}, sessionId={}", userId, request.getSessionId());
 
         SseEmitter emitter = new SseEmitter(300000L);
@@ -119,10 +121,16 @@ public class ChatController {
             @Override
             protected void hookOnComplete() {
                 subscriptionLifecycle.markUpstreamTerminated();
+                long sendStartedAt = System.nanoTime();
                 try {
                     emitter.send(SseEmitter.event().name("done").data("[DONE]"));
                 } catch (IOException e) {
                     log.error("发送完成事件失败", e);
+                } finally {
+                    log.info("CHAT_TIMING sse_done sessionId={} requestId={} sendMs={} sinceRequestMs={}",
+                            request.getSessionId(), request.getRequestId(),
+                            TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - sendStartedAt),
+                            TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - requestStartedAt));
                 }
                 emitter.complete();
             }
