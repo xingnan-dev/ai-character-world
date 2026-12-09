@@ -96,4 +96,47 @@ class MemoryEngineScopeTest {
         var captor = ArgumentCaptor.forClass(UserMemory.class); Mockito.verify(mapper, Mockito.times(2)).insert(captor.capture());
         assertNull(captor.getAllValues().get(0).getCharacterId()); assertEquals(10L, captor.getAllValues().get(1).getCharacterId());
     }
+
+    @Test void recentTransientStateIsLabeledHistoricalNotCurrent() {
+        UserMemory m = memory(10L, "今天有点累", .5f);
+        m.setMemoryKey("current_state");
+        LocalDateTime now = LocalDateTime.now();
+        m.setCreateTime(now);
+        m.setUpdateTime(now);
+        Mockito.when(mapper.selectList(Mockito.any())).thenReturn(List.of(m));
+
+        String context = engine.getMemoryContext(1L, 10L, "我平时不爱喝什么来着？");
+
+        assertTrue(context.contains("current_state: 今天有点累"));
+        assertTrue(context.contains("临时状态记录于"));
+        assertTrue(context.contains("未经当前对话确认，不得当作当前状态"));
+    }
+
+    @Test void transientStateFromAnEarlierDayIsOmittedWithoutDeletingTheRow() {
+        UserMemory m = memory(10L, "今天有点累", .5f);
+        m.setMemoryKey("current_state");
+        LocalDateTime recordedAt = LocalDateTime.now().minusDays(2);
+        m.setCreateTime(recordedAt);
+        m.setUpdateTime(recordedAt);
+        Mockito.when(mapper.selectList(Mockito.any())).thenReturn(List.of(m));
+
+        String context = engine.getMemoryContext(1L, 10L, "你现在累吗？");
+
+        assertFalse(context.contains("current_state"));
+        assertFalse(context.contains("今天有点累"));
+        Mockito.verify(mapper, Mockito.never()).delete(Mockito.any());
+        Mockito.verify(mapper, Mockito.never()).updateById(Mockito.any());
+    }
+
+    @Test void explicitlyStatedReasonInSavedPreferenceIsPreservedVerbatim() {
+        UserMemory m = memory(10L, "不喜欢喝白水，因为没味道", .6f);
+        m.setMemoryKey("water_preference");
+        m.setUpdateTime(LocalDateTime.now());
+        Mockito.when(mapper.selectList(Mockito.any())).thenReturn(List.of(m));
+
+        String context = engine.getMemoryContext(1L, 10L, "我平时不爱喝什么来着？");
+
+        assertTrue(context.contains("water_preference: 不喜欢喝白水，因为没味道"));
+        assertTrue(context.contains("更新于"));
+    }
 }
