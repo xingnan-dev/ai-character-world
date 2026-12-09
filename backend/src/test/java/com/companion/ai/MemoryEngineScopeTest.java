@@ -31,6 +31,15 @@ class MemoryEngineScopeTest {
         assertTrue(query.getValue().getTargetSql().contains("character_id"));
     }
 
+    @Test void contextualizesMemoryWithUpdateTimeForConflictResolution() {
+        UserMemory m = memory(10L, "tea", .8f); m.setMemoryKey("tea_preference");
+        m.setUpdateTime(LocalDateTime.of(2026, 12, 9, 22, 0));
+        Mockito.when(mapper.selectList(Mockito.any())).thenReturn(List.of(m));
+        String context = engine.getMemoryContext(1L, 10L, "我喜欢喝什么茶");
+        assertTrue(context.contains("tea_preference: tea"));
+        assertTrue(context.contains("更新于 2026-12-09 22:00"));
+    }
+
     @Test void nullCharacterScopeIsSafe() {
         Mockito.when(mapper.selectList(Mockito.any())).thenReturn(List.of());
         assertDoesNotThrow(() -> engine.getMemoryContext(1L, null, "hello"));
@@ -62,6 +71,17 @@ class MemoryEngineScopeTest {
         UserMemory existing = memory(10L, "old", .5f); Mockito.when(mapper.selectOne(Mockito.any())).thenReturn(existing);
         save(10L, "profile.name", "new", true);
         assertEquals("new", existing.getValue()); Mockito.verify(mapper).updateById(existing);
+    }
+
+    @Test void explicitPreferenceCorrectionReplacesPreviousValueForSameKey() throws Exception {
+        UserMemory existing = memory(10L, "不喜欢喝白水", .8f);
+        Mockito.when(mapper.selectOne(Mockito.any())).thenReturn(existing);
+        var method = MemoryEngine.class.getDeclaredMethod("saveExtractedMemory", Long.class, Long.class, com.companion.ai.memory.ExtractedMemory.class);
+        method.setAccessible(true);
+        method.invoke(engine, 1L, 10L, new com.companion.ai.memory.ExtractedMemory("beverage_preference", "喜欢喝茶", 2, .8f, true));
+        assertEquals("喜欢喝茶", existing.getValue());
+        Mockito.verify(mapper).updateById(existing);
+        Mockito.verify(mapper, Mockito.never()).insert(Mockito.any());
     }
 
     @Test void preferenceDuplicateUsesValueScopedQuery() throws Exception {
