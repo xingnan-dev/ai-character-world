@@ -43,6 +43,7 @@ public class ChatPromptComposer {
         List<LlmMessage> messages = new ArrayList<>();
         messages.add(systemMessage(PromptTemplateKey.CHAT_SAFETY, Map.of()));
         messages.add(systemMessage(PromptTemplateKey.CHAT_PERSONALITY, personalityVariables(personality)));
+        messages.add(systemMessage(PromptTemplateKey.CHAT_STYLE, Map.of()));
 
         if (memoryContext != null && !memoryContext.isBlank()) {
             messages.add(systemMessage(
@@ -65,6 +66,7 @@ public class ChatPromptComposer {
         putIfPresent(metadata, "personalityId", personality.getId());
         metadata.put("safetyPromptVersion", PromptTemplateKey.CHAT_SAFETY.version());
         metadata.put("personalityPromptVersion", PromptTemplateKey.CHAT_PERSONALITY.version());
+        metadata.put("stylePromptVersion", PromptTemplateKey.CHAT_STYLE.version());
         if (memoryContext != null && !memoryContext.isBlank()) {
             metadata.put("memoryPromptVersion", PromptTemplateKey.CHAT_MEMORY.version());
         }
@@ -114,6 +116,7 @@ public class ChatPromptComposer {
         List<LlmMessage> messages = new ArrayList<>();
         messages.add(systemMessage(PromptTemplateKey.CHAT_SAFETY, Map.of()));
         messages.add(systemMessage(PromptTemplateKey.CHAT_PERSONALITY, variables));
+        messages.add(systemMessage(PromptTemplateKey.CHAT_STYLE, Map.of()));
         if (memoryContext != null && !memoryContext.isBlank()) {
             messages.add(systemMessage(PromptTemplateKey.CHAT_MEMORY,
                     Map.of("memoryContext", memoryContext.trim())));
@@ -139,6 +142,7 @@ public class ChatPromptComposer {
         metadata.put("characterSnapshotVersion", character.snapshotVersion());
         metadata.put("safetyPromptVersion", PromptTemplateKey.CHAT_SAFETY.version());
         metadata.put("personalityPromptVersion", PromptTemplateKey.CHAT_PERSONALITY.version());
+        metadata.put("stylePromptVersion", PromptTemplateKey.CHAT_STYLE.version());
         if (relationshipState != null) {
             metadata.put("relationshipPromptVersion", PromptTemplateKey.CHAT_RELATIONSHIP.version());
         }
