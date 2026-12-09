@@ -12,6 +12,7 @@ import com.companion.entity.AiCharacter;
 import com.companion.mapper.CharacterMapper;
 import com.companion.mapper.ChatMessageMapper;
 import com.companion.service.CharacterService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -37,6 +38,15 @@ class ChatPostProcessingFailureIntegrationTest {
     @MockBean LlmMemoryExtractor memory;
     @MockBean LlmRelationshipEvaluator relationships;
     @MockBean LlmGrowthEvaluator growth;
+    @MockBean ChatPostProcessor postProcessor;
+
+    @BeforeEach
+    void runPostProcessingInline() {
+        when(postProcessor.submit(any(), any(), any(), any(), any())).thenAnswer(invocation -> {
+            invocation.getArgument(4, Runnable.class).run();
+            return true;
+        });
+    }
 
     @Test void allPostProcessingFailuresLeaveCompletedReplyPersisted() {
         var character = new AiCharacter();
