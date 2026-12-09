@@ -21,6 +21,8 @@ public class LlmMemoryExtractor {
             "更正|纠正|改口|说错了|记错了|改主意|不再喜欢|现在不喜欢|不喜欢了|改成|换成"
                     + "|(?:之前|上次|以前).{0,20}(?:其实|现在|更正|改口|不再)",
             Pattern.CASE_INSENSITIVE);
+    private static final Pattern EXPLICIT_REASON = Pattern.compile(
+            "因为|由于|所以|\\bbecause\\b|\\bsince\\b", Pattern.CASE_INSENSITIVE);
     private final LlmClient llmClient;
     private final ObjectMapper mapper = new ObjectMapper();
 
@@ -39,6 +41,7 @@ public class LlmMemoryExtractor {
                 + "If USER explicitly corrects an earlier preference (for example 更正, 我之前说…其实…, 不再…), "
                 + "set supersedes_previous to true on the corrected PREFERENCE memory. "
                 + "Do not set it for an additional or unrelated preference. "
+                + "When USER explicitly states a reason for a preference or fact, preserve that reason verbatim inside value and evidence; do not drop it. "
                 + "Return an empty memories array when no supported fact exists.\n"
                 + "USER: " + input;
         try {
@@ -62,7 +65,8 @@ public class LlmMemoryExtractor {
                 boolean updatesPreference = category == 2
                         && (item.path("supersedes_previous").asBoolean(false)
                         || EXPLICIT_PREFERENCE_UPDATE.matcher(evidence).find());
-                result.add(new ExtractedMemory(key, value, category, importance,
+                String retainedValue = preserveExplicitReason(value, evidence, userMessage);
+                result.add(new ExtractedMemory(key, retainedValue, category, importance,
                         category != 2 || updatesPreference));
             }
             return result;
@@ -71,4 +75,32 @@ public class LlmMemoryExtractor {
 
     private String text(JsonNode node, String field) { return node.path(field).asText("").trim(); }
     private float bounded(double value) { return (float) Math.max(0, Math.min(1, value)); }
+
+    String preserveExplicitReason(String value, String evidence, String userMessage) {
+        if (value == null || value.isBlank() || EXPLICIT_REASON.matcher(value).find()) return value;
+        if (evidence != null && evidence.contains(value) && EXPLICIT_REASON.matcher(evidence).find()) {
+            return evidence.trim();
+        }
+        if (userMessage == null) return value;
+        String[] sentences = userMessage.split("[。.!！？?；;\\r\\n]+");
+        for (String sentence : sentences) {
+            String[] clauses = sentence.split("[，,]+");
+            for (int i = 0; i < clauses.length; i++) {
+                String clause = clauses[i].trim();
+                if (!clause.contains(value)) continue;
+                String quote = clause;
+                if (!EXPLICIT_REASON.matcher(quote).find()) {
+                    if (i + 1 < clauses.length && EXPLICIT_REASON.matcher(clauses[i + 1]).find()) {
+                        quote = quote + "，" + clauses[i + 1].trim();
+                    } else if (i > 0 && EXPLICIT_REASON.matcher(clauses[i - 1]).find()) {
+                        quote = clauses[i - 1].trim() + "，" + quote;
+                    }
+                }
+                if (EXPLICIT_REASON.matcher(quote).find() && userMessage.contains(quote)) {
+                    return quote;
+                }
+            }
+        }
+        return value;
+    }
 }

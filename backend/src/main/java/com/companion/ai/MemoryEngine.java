@@ -19,12 +19,17 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
+import java.util.regex.Pattern;
 
 @Slf4j
 @Component
 public class MemoryEngine {
 
     private static final DateTimeFormatter MEMORY_TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+    private static final Pattern TRANSIENT_KEY = Pattern.compile(
+            "(?i)(?:current|temporary|today|recent|transient)[_-]?(?:state|status|mood|energy|fatigue|condition|feeling)"
+                    + "|(?:^|[_-])(?:state|status|mood|energy|fatigue|feeling)(?:$|[_-])"
+                    + "|(?:^|[_-])(?:current|temporary|today|recent|transient)(?:$|[_-])");
 
     private final UserMemoryMapper userMemoryMapper;
     private final RuleBasedMemoryExtractor memoryExtractor;
@@ -103,20 +108,37 @@ public class MemoryEngine {
                     .toList();
 
             StringBuilder context = new StringBuilder();
+            LocalDateTime now = LocalDateTime.now();
             for (UserMemory memory : selectedMemories) {
                 String value = normalizeValue(memory.getValue());
-                if (memory.getMemoryKey() != null && !memory.getMemoryKey().isBlank() && !value.isEmpty()) {
-                    context.append("- ")
-                            .append(memory.getMemoryKey().trim())
-                            .append(": ")
-                            .append(value);
-                    if (memory.getUpdateTime() != null) {
-                        context.append("（更新于 ")
-                                .append(memory.getUpdateTime().format(MEMORY_TIME_FORMAT))
-                                .append("）");
-                    }
-                    context.append('\n');
+                if (memory.getMemoryKey() == null || memory.getMemoryKey().isBlank() || value.isEmpty()) {
+                    continue;
                 }
+                LocalDateTime recordedAt = memory.getUpdateTime() != null
+                        ? memory.getUpdateTime() : memory.getCreateTime();
+                boolean transientState = isTransientState(memory);
+                if (transientState && isPastCalendarDay(recordedAt, now)) {
+                    continue;
+                }
+
+                context.append("- ")
+                        .append(memory.getMemoryKey().trim())
+                        .append(": ")
+                        .append(value);
+                if (transientState) {
+                    context.append("（临时状态");
+                    if (recordedAt != null) {
+                        context.append("记录于 ").append(recordedAt.format(MEMORY_TIME_FORMAT));
+                    } else {
+                        context.append("，记录时间未知");
+                    }
+                    context.append("，仅代表当时；未经当前对话确认，不得当作当前状态）");
+                } else if (recordedAt != null) {
+                    context.append("（更新于 ")
+                            .append(recordedAt.format(MEMORY_TIME_FORMAT))
+                            .append("）");
+                }
+                context.append('\n');
             }
 
             String result = context.toString().trim();
@@ -211,6 +233,16 @@ public class MemoryEngine {
 
     private String normalizeValue(String value) {
         return value == null ? "" : value.replaceAll("[\\r\\n]+", " ").trim();
+    }
+
+    private boolean isTransientState(UserMemory memory) {
+        return memory != null && memory.getMemoryKey() != null
+                && TRANSIENT_KEY.matcher(memory.getMemoryKey().trim()).find();
+    }
+
+    private boolean isPastCalendarDay(LocalDateTime recordedAt, LocalDateTime now) {
+        return recordedAt != null && now != null
+                && !recordedAt.toLocalDate().equals(now.toLocalDate());
     }
 
     private Comparator<ScoredMemory> scoredMemoryComparator(Long characterId) {
