@@ -16,9 +16,11 @@ import {
   mapChatMessage
 } from '../utils/chatMessageState'
 import { createChatSendGuard } from '../utils/chatSendGuard'
+import { createChatStreamSyncGate } from '../utils/chatStreamSyncGate'
 import { cancelActiveAssistant, consumeChatStream } from '../utils/chatStreamState'
 
 const sendGuard = createChatSendGuard()
+const streamSyncGate = createChatStreamSyncGate()
 
 export const useChatStore = defineStore('chat', {
   state: () => ({
@@ -77,16 +79,17 @@ export const useChatStore = defineStore('chat', {
       this.messages = []
       await this.fetchMessages(sessionId)
     },
-    async fetchMessages(sessionId) {
+    async fetchMessages(sessionId, isCurrent = null) {
       this.loading = true
       this.error = null
       try {
         const res = await getMessageList(sessionId)
         if (this.currentSessionId !== sessionId) return
+        if (isCurrent && !isCurrent()) return
         const list = res.data || res || []
         this.messages = list.map((message) => mapChatMessage(message, this.formatTime))
       } catch (err) {
-        this.error = err.message || '获取消息记录失败'
+        if (!isCurrent || isCurrent()) this.error = err.message || '获取消息记录失败'
       } finally {
         this.loading = false
       }
@@ -109,6 +112,7 @@ export const useChatStore = defineStore('chat', {
       const sessionId = this.currentSessionId
       if (!sessionId || this.streaming || !sendGuard.tryAcquire(sessionId)) return false
       const requestId = createChatRequestId()
+      const syncToken = streamSyncGate.begin(sessionId)
       const abortController = markRaw(new AbortController())
       this.streaming = true
       this.error = null
@@ -151,8 +155,8 @@ export const useChatStore = defineStore('chat', {
         this.streaming = false
         assistantMessage.streaming = false
         if (this.activeAbortController === abortController) this.activeAbortController = null
-        await this.syncMessagesAfterStream(sessionId, requestId)
         sendGuard.release(sessionId)
+        await this.syncMessagesAfterStream(sessionId, requestId, syncToken)
       }
       return true
     },
@@ -171,13 +175,15 @@ export const useChatStore = defineStore('chat', {
       }
       await this.sendMessage(content)
     },
-    async syncMessagesAfterStream(sessionId, requestId) {
+    async syncMessagesAfterStream(sessionId, requestId, syncToken) {
       const localMessages = this.messages.slice()
       const streamError = this.error
+      const isCurrent = () => this.currentSessionId === sessionId && streamSyncGate.isCurrent(sessionId, syncToken)
       for (let attempt = 0; attempt < 3; attempt += 1) {
         await new Promise((resolve) => setTimeout(resolve, 150))
-        if (this.currentSessionId !== sessionId) return
-        await this.fetchMessages(sessionId)
+        if (!isCurrent()) return
+        await this.fetchMessages(sessionId, () => streamSyncGate.isCurrent(sessionId, syncToken))
+        if (!isCurrent()) return
         this.messages = reconcileFailedExchange(this.messages, localMessages, requestId)
         if (streamError) this.error = streamError
         const assistant = this.messages.find((message) =>
