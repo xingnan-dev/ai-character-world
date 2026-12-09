@@ -38,8 +38,11 @@ class ChatOrchestrationIntegrationTest {
     @Autowired
     private AiUsageRecordMapper aiUsageRecordMapper;
 
+    @Autowired
+    private ChatPostProcessor postProcessor;
+
     @Test
-    void completesOrchestrationAndLinksUsageToAssistantMessage() {
+    void completesOrchestrationAndLinksUsageToAssistantMessage() throws Exception {
         ChatMessageExchange exchange = lifecycleService.createExchange(
                 SESSION_ID, "hello", "phase-6-orchestration"
         );
@@ -48,6 +51,7 @@ class ChatOrchestrationIntegrationTest {
                 USER_ID, SESSION_ID, "hello", personality(), exchange
         ).collectList().map(parts -> String.join("", parts)).block();
 
+        assertThat(postProcessor.awaitIdle(10000)).isTrue();
         ChatMessage userMessage = chatMessageMapper.selectById(exchange.userMessageId());
         ChatMessage assistantMessage = chatMessageMapper.selectById(exchange.assistantMessageId());
         AiUsageRecord usage = aiUsageRecordMapper.selectOne(
