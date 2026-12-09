@@ -60,6 +60,22 @@ class LlmRelationshipEvaluatorTest {
         verifyNoInteractions(client);
     }
 
+    @Test void evaluationPromptRejectsIntimacyInflationAndUserJudgments() {
+        respond("{\"changed\":false}");
+        evaluator.evaluate(current(), "说得太详细了，放松点。", "好，简短点。");
+        var system = org.mockito.ArgumentCaptor.forClass(String.class);
+        var user = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(client).complete(system.capture(), user.capture(), anyInt());
+
+        assertThat(system.getValue()).contains(
+                "Do not promote the relationship to CLOSE from one style request",
+                "Do not describe \"lack of formal boundaries\" or sustained intimacy",
+                "Do not encode the assistant's specific wording",
+                "Never store appraisals of the user's personality, intelligence, or motives",
+                "If the only change is accommodating a shorter or more casual reply style, return changed=false");
+        assertThat(user.getValue()).contains("USER:", "ASSISTANT:", "stage=NEW");
+    }
+
     @Test void overlongFieldsAreRejected() {
         respond("{\"changed\":true,\"stage\":\"FAMILIAR\",\"summary\":\"" + "x".repeat(1001)
                 + "\",\"interactionStyle\":\"warm\",\"recentChange\":\"shared\"}");
