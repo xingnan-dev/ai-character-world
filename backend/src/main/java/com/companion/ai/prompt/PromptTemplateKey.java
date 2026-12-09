@@ -10,6 +10,7 @@ public enum PromptTemplateKey {
             "1",
             Set.of("name", "corePersonality", "identity", "languageStyle", "hobbies", "relationship")
     ),
+    CHAT_STYLE("prompts/chat/style-v1.md", "1", Set.of()),
     CHAT_MEMORY("prompts/chat/memory-v1.md", "1", Set.of("memoryContext")),
     CHAT_RELATIONSHIP(
             "prompts/chat/relationship-v1.md",
