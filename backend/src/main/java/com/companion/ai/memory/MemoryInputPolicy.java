@@ -19,7 +19,7 @@ final class MemoryInputPolicy {
 
     static String factualStatements(String input) {
         if (input == null || input.isBlank() || NON_FACT.matcher(input).find()) return "";
-        return Arrays.stream(input.split("[。.!！；;\\r\\n]+"))
+        return Arrays.stream(input.split("[。.!！？?；;\\r\\n]+"))
                 .filter(sentence -> !NON_ASSERTION.matcher(sentence).find())
                 .flatMap(sentence -> Arrays.stream(sentence.split("[，,]+")))
                 .map(String::trim)

@@ -16,12 +16,15 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
 
 @Slf4j
 @Component
 public class MemoryEngine {
+
+    private static final DateTimeFormatter MEMORY_TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     private final UserMemoryMapper userMemoryMapper;
     private final RuleBasedMemoryExtractor memoryExtractor;
@@ -106,8 +109,13 @@ public class MemoryEngine {
                     context.append("- ")
                             .append(memory.getMemoryKey().trim())
                             .append(": ")
-                            .append(value)
-                            .append('\n');
+                            .append(value);
+                    if (memory.getUpdateTime() != null) {
+                        context.append("（更新于 ")
+                                .append(memory.getUpdateTime().format(MEMORY_TIME_FORMAT))
+                                .append("）");
+                    }
+                    context.append('\n');
                 }
             }
 
