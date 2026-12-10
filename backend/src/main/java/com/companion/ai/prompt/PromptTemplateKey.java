@@ -47,7 +47,7 @@ public enum PromptTemplateKey {
     WORLD_TURN(
             "prompts/world/turn-v1.md",
             "1",
-            Set.of("transcript", "actorName")
+            Set.of("currentUser", "previousSpeeches", "actorName")
     );
 
     private final String resourcePath;

@@ -59,14 +59,15 @@ public class WorldPromptComposer {
         systemValues.put("userIdentity", describeUser(userCharacter));
         systemValues.put("worldMemory", value(worldMemory, "No confirmed World Memory yet."));
 
-        String transcript = userCharacter.name() + "：" + value(userInput, "");
-        if (previousSpeeches != null && !previousSpeeches.isEmpty()) {
-            transcript += "\n" + previousSpeeches.stream()
-                    .map(speech -> speech.speakerName() + "：" + speech.content())
-                    .collect(Collectors.joining("\n"));
-        }
+        String currentUser = userCharacter.name() + "：" + value(userInput, "");
+        String previous = previousSpeeches == null || previousSpeeches.isEmpty()
+                ? "（无）"
+                : previousSpeeches.stream()
+                        .map(speech -> speech.speakerName() + "：" + speech.content())
+                        .collect(Collectors.joining("\n"));
         Map<String, Object> turnValues = Map.of(
-                "transcript", transcript,
+                "currentUser", currentUser,
+                "previousSpeeches", previous,
                 "actorName", actor.displayName()
         );
 
