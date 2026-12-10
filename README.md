@@ -74,11 +74,12 @@ flowchart LR
 - 从用户 Goal 创建持久化 Agent Run，由 LLM 在每一步严格选择 `TOOL_CALL` 或 `FINAL`，并将 Decision、Tool Result、错误与最终结果写入 Agent Run / Agent Step。
 - 使用 `MAX_STEPS` 限制执行闭环；LLM 合约错误和可重试 Provider 错误共享有界 Decision attempt，Tool 执行也有 timeout、retry 与持久化 attempt budget。
 - 支持 checkpoint / resume、基于 `executionVersion` 的 fencing、request ID 幂等，以及同一 Run 内已完成 Tool 调用的 canonical arguments 去重与结果复用。
-- 当前 Tool 全部只读：`get_character_context` 读取 Character context，`search_character_memory` 检索 Character-scoped memory，`get_world_context` 读取 World context。
+- 当前 Tool 全部只读：`get_character_context` 读取 Character context，`search_character_memory` 检索 Character-scoped memory，`get_world_context` 读取 World context，`find_world_by_name` / `find_character_by_name` 在用户拥有的资源中做有界精确名称查找。
+- Goal 可直接使用自然语言，不需要工具名或内部 ID；可选绑定自己的 WORLD／CHARACTER（V28 持久化关联），未绑定时可按名称查找，重名／未找到会显式给出候选或下一步提示。
 
 ### Agent Workspace
 
-- 提供独立的目标执行页面，可创建 Agent Run，并通过有界轮询实时刷新状态、Step 和最终结果。
+- 提供独立的目标执行页面，可创建 Agent Run，并通过有界轮询实时刷新状态、Step 和最终结果；最终自然语言结果使用安全 Markdown 渲染。
 - Recent Runs 保存执行入口；URL 中的 `runId` 支持刷新后恢复当前 Run，切换 Run 时使用 generation fencing 防止旧响应覆盖新选择。
 - Step Timeline 以 Decision、Action、Observation 和 Result 展示 `TOOL_CALL`、`DUPLICATE_TOOL_CALL`、`FINAL` 与失败状态，不展示隐藏推理或 chain-of-thought。
 - Step Detail 结构化展示只读 Tool、arguments、observation、attempt/retry 和时间信息；长内容可安全折叠，非法 JSON 回退为普通文本。
@@ -122,7 +123,7 @@ flowchart TB
     Registry[Tool Registry]
     Tools[Read-only Tools]
     LLM[LLM Provider<br/>OpenAI-compatible / Mock]
-    DB[(MySQL<br/>Flyway V1-V27)]
+    DB[(MySQL<br/>Flyway V1-V28)]
     External[External LLM / Image API]
     UI -->|REST + SSE| API
     API --> Domain
@@ -186,7 +187,7 @@ erDiagram
     AGENT_RUN ||--o{ AGENT_STEP : checkpoints
 ```
 
-Flyway `V1`–`V27` 覆盖基础模型、soft delete、消息生命周期、Character、World、执行恢复、Character-scoped Memory、Relationship、Growth、World Memory、Frozen World Snapshot，以及 V27 的 persistent Agent Run / Agent Step runtime。
+Flyway `V1`–`V28` 覆盖基础模型、soft delete、消息生命周期、Character、World、执行恢复、Character-scoped Memory、Relationship、Growth、World Memory、Frozen World Snapshot，V27 的 persistent Agent Run / Agent Step runtime，以及 V28 的 Agent Run 可选关联资源字段。
 
 ## 项目结构
 
@@ -265,7 +266,6 @@ npm run build
 以下内容尚未实现，仅作为规划：
 
 - World Image Generation
-- 将 Agent Workspace 的浅色视觉语言逐步统一到 Character、World 与 Chat
 - UI/UX 细节优化与项目截图整理
 - CI
 - Docker 与部署加固

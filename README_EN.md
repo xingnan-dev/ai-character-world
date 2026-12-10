@@ -70,11 +70,12 @@ flowchart LR
 - Create a persistent Agent Run from a user goal. At each step, the LLM must choose a strict `TOOL_CALL` or `FINAL` decision, while decisions, tool results, errors, and the final result are stored in Agent Run / Agent Step records.
 - Bound the loop with `MAX_STEPS`. Contract-invalid decisions and retryable provider failures share a bounded decision-attempt budget, while tool execution has its own timeout, retry, and persisted attempt budget.
 - Support checkpoint / resume, `executionVersion` fencing, request-ID idempotency, and canonical-argument deduplication with result reuse for completed tool calls within the same run.
-- All current tools are read-only: `get_character_context` reads character context, `search_character_memory` retrieves character-scoped memory, and `get_world_context` reads world context.
+- All current tools are read-only: `get_character_context` reads character context, `search_character_memory` retrieves character-scoped memory, `get_world_context` reads world context, and `find_world_by_name` / `find_character_by_name` perform bounded exact-name lookup within resources owned by the user.
+- Goals can be written in natural language without tool names or internal IDs. An owned WORLD/CHARACTER can optionally be linked (persisted through V28 association columns); without a link, the Agent can look up resources by name and explicitly report ambiguity or a not-found result.
 
 ### Agent Workspace
 
-- Provides a dedicated goal-execution page that creates Agent Runs and refreshes status, steps, and final results through bounded polling.
+- Provides a dedicated goal-execution page that creates Agent Runs and refreshes status, steps, and final results through bounded polling; final natural-language results are rendered as sanitized Markdown.
 - Recent Runs preserve navigation, while a URL `runId` restores the selected Run after refresh. Generation fencing prevents stale responses from overwriting a newly selected Run.
 - The Step Timeline presents decisions, actions, observations, and results for `TOOL_CALL`, `DUPLICATE_TOOL_CALL`, `FINAL`, and failure states without exposing hidden reasoning or chain-of-thought.
 - Step Detail renders read-only tools, arguments, observations, attempt/retry metadata, and timestamps as structured content; long payloads are collapsible and invalid JSON safely falls back to text.
@@ -118,7 +119,7 @@ flowchart TB
     Registry[Tool Registry]
     Tools[Read-only Tools]
     LLM[LLM Provider<br/>OpenAI-compatible / Mock]
-    DB[(MySQL<br/>Flyway V1-V27)]
+    DB[(MySQL<br/>Flyway V1-V28)]
     External[External LLM / Image API]
     UI -->|REST + SSE| API
     API --> Domain
@@ -182,7 +183,7 @@ erDiagram
     AGENT_RUN ||--o{ AGENT_STEP : checkpoints
 ```
 
-Flyway migrations V1-V27 cover the base model, soft deletion, message lifecycle, characters, worlds, execution recovery, character-scoped memory, relationship, growth, world memory, frozen world snapshots, and the persistent Agent Run / Agent Step runtime introduced in V27.
+Flyway migrations V1-V28 cover the base model, soft deletion, message lifecycle, characters, worlds, execution recovery, character-scoped memory, relationship, growth, world memory, frozen world snapshots, the persistent Agent Run / Agent Step runtime introduced in V27, and the optional linked-resource columns for Agent Runs added in V28.
 
 ## Project Structure
 
@@ -254,7 +255,6 @@ The repository retains a small legacy Three.js / VRM compatibility path and two 
 The following items are planned and are not implemented yet:
 
 - World Image Generation
-- Gradually extend the Agent Workspace light visual language to Character, World, and Chat
 - UI/UX detail polish and project screenshot curation
 - CI
 - Docker and deployment hardening
