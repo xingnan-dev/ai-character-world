@@ -8,8 +8,8 @@
       </div>
     </header>
 
-    <main v-if="agentStore.listLoading && agentStore.runs.length===0" class="page-state" v-loading="true" aria-live="polite"><p>正在加载 Agent Runs…</p></main>
-    <main v-else-if="agentStore.listError && agentStore.runs.length===0" class="page-state page-state--error" role="alert"><span class="state-mark">!</span><h2>无法加载 Agent Workspace</h2><p>{{ agentStore.listError }}</p><el-button @click="loadRuns">重试</el-button></main>
+    <main v-if="agentStore.listLoading && agentStore.runs.length===0" class="page-state" v-loading="true" aria-live="polite"><p>正在加载执行记录…</p></main>
+    <main v-else-if="agentStore.listError && agentStore.runs.length===0" class="page-state page-state--error" role="alert"><span class="state-mark">!</span><h2>无法加载 Agent 工作台</h2><p>{{ agentStore.listError }}</p><el-button @click="loadRuns">重试</el-button></main>
     <main v-else-if="agentStore.runs.length===0" class="page-state page-state--empty">
       <DreamEmptyState :title="AGENT_EMPTY_STATE.title" :description="AGENT_EMPTY_STATE.description" hint="Agent 会按目标自主规划步骤，并只调用可用的只读上下文工具。">
         <el-button type="primary" @click="openComposer">＋ 新建目标</el-button>
@@ -17,32 +17,45 @@
     </main>
 
     <main v-else class="workspace-grid">
-      <aside class="runs-panel" aria-label="最近 Agent Runs"><AgentRunList :runs="agentStore.runs" :selected-run-id="agentStore.selectedRunId" :loading="agentStore.listLoading" :error="agentStore.listError" @select="chooseRun" @retry="loadRuns" /></aside>
-      <section class="workspace-panel" aria-label="Run Workspace" :aria-busy="agentStore.detailLoading">
-        <div v-if="agentStore.detailError" class="detail-error" role="alert"><h2>无法加载 Run</h2><p>{{ agentStore.detailError }}</p><el-button v-if="agentStore.selectedRunId" @click="retryDetail">重试</el-button></div>
-        <div v-else-if="agentStore.detailLoading && !visibleRun" class="workspace-placeholder" v-loading="true"><p>正在加载 Run 详情…</p></div>
+      <aside class="runs-panel" aria-label="最近执行"><AgentRunList :runs="agentStore.runs" :selected-run-id="agentStore.selectedRunId" :loading="agentStore.listLoading" :error="agentStore.listError" @select="chooseRun" @retry="loadRuns" /></aside>
+      <section class="workspace-panel" aria-label="执行详情" :aria-busy="agentStore.detailLoading">
+        <div v-if="agentStore.detailError" class="detail-error" role="alert"><h2>无法加载执行记录</h2><p>{{ agentStore.detailError }}</p><el-button v-if="agentStore.selectedRunId" @click="retryDetail">重试</el-button></div>
+        <div v-else-if="agentStore.detailLoading && !visibleRun" class="workspace-placeholder" v-loading="true"><p>正在加载执行详情…</p></div>
         <div v-else-if="visibleRun" class="run-overview">
           <div v-if="agentStore.pollingWarning" class="polling-warning" role="status"><span>连接暂时异常</span><p>{{ agentStore.pollingWarning }} 已保留最近一次成功状态。</p></div>
           <header class="run-header"><div><span class="eyebrow">RUN #{{ visibleRun.id }}</span><h2>{{ summarizeAgentGoal(visibleRun.goal,120) }}</h2></div><div class="run-state-actions"><span class="run-status" :data-tone="statusView.tone">{{ statusView.label }}</span><el-button v-if="resumeVisible" type="primary" :loading="agentStore.resumeLoading" :disabled="agentStore.resumeLoading" :aria-label="resumeLabel" @click="resumeSelectedRun">{{ resumeLabel }}</el-button></div></header>
           <section class="recovery-card" :data-tone="recoveryView.tone" role="status"><strong>{{ recoveryView.label }}</strong><p>{{ recoveryView.description }}</p></section>
-          <section v-if="agentStore.resumeError" class="resume-error" role="alert"><strong>Resume request failed</strong><p>{{ agentStore.resumeError }}</p><el-button v-if="resumeVisible" :loading="agentStore.resumeLoading" @click="resumeSelectedRun">Retry Resume</el-button></section>
-          <section class="goal-card"><span>目标</span><p>{{ visibleRun.goal }}</p></section>
+          <section v-if="agentStore.resumeError" class="resume-error" role="alert"><strong>恢复执行请求失败</strong><p>{{ agentStore.resumeError }}</p><el-button v-if="resumeVisible" :loading="agentStore.resumeLoading" @click="resumeSelectedRun">重试恢复执行</el-button></section>
+          <section class="goal-card"><span>目标</span><p>{{ visibleRun.goal }}</p><div v-if="visibleRun.linkedResource" class="goal-linked"><span class="linked-chip">{{ describeAgentLinkedResource(visibleRun.linkedResource) }}</span><small>关联对象仅用于提供上下文，不代表目标已经完成。</small></div></section>
           <dl class="run-facts"><div><dt>执行进度</dt><dd>{{ visibleRun.currentStep }} / {{ visibleRun.maxSteps }}</dd></div><div><dt>恢复状态</dt><dd>{{ agentRecoveryLabel(visibleRun.recoveryState) }}</dd></div><div><dt>创建时间</dt><dd>{{ formatAgentTime(visibleRun.createTime) }}</dd></div><div><dt>更新时间</dt><dd>{{ formatAgentTime(visibleRun.updateTime) }}</dd></div><div><dt>完成时间</dt><dd>{{ formatAgentTime(visibleRun.completionTime) }}</dd></div><div><dt>可恢复</dt><dd>{{ visibleRun.canResume ? '是' : '否' }}</dd></div></dl>
-          <section v-if="visibleRun.status==='FAILED'" class="result-card result-card--error" aria-labelledby="run-failure-title"><span>FAILED</span><h3 id="run-failure-title">Agent Run Failed</h3><strong>{{ visibleRun.lastErrorCode || 'AGENT_ERROR' }}</strong><p>{{ visibleRun.lastErrorMessage || '执行未能完成。' }}</p><small>Updated {{ formatAgentTime(visibleRun.updateTime) }} · Completed {{ formatAgentTime(visibleRun.completionTime) }}</small><el-button v-if="failedStep" @click="viewFailedStep">View failed step</el-button></section>
-          <section v-else-if="visibleRun.status==='COMPLETED'" class="result-card final-result" aria-labelledby="final-result-title"><span class="completed-badge">COMPLETED</span><h3 id="final-result-title">Final Result</h3><AgentPayloadBlock title="Final Result" :payload="finalPayload" /><small>Completed {{ formatAgentTime(visibleRun.completionTime) }}</small></section>
+          <section v-if="visibleRun.status==='FAILED'" class="result-card result-card--error" aria-labelledby="run-failure-title"><span>执行失败</span><h3 id="run-failure-title">本次运行未完成</h3><strong>{{ visibleRun.lastErrorCode || 'AGENT_ERROR' }}</strong><p>{{ visibleRun.lastErrorMessage || '执行未能完成。' }}</p><small>更新于 {{ formatAgentTime(visibleRun.updateTime) }} · 结束于 {{ formatAgentTime(visibleRun.completionTime) }}</small><el-button v-if="failedStep" @click="viewFailedStep">查看失败步骤</el-button></section>
+          <section v-else-if="visibleRun.status==='COMPLETED'" class="result-card final-result" aria-labelledby="final-result-title"><span class="completed-badge">运行结束</span><h3 id="final-result-title">运行结果</h3><AgentMarkdownResult v-if="finalPayload.kind==='text'" :value="finalPayload.formatted" /><AgentPayloadBlock v-else title="运行结果" :payload="finalPayload" /><small>运行结束于 {{ formatAgentTime(visibleRun.completionTime) }}。运行结束只表示执行结束，不代表目标一定达成。</small></section>
           <AgentStepTimeline :steps="visibleRun.steps" :selected-step-id="selectedStepId" @select="selectStep" />
-          <el-button v-if="selectedStep" class="mobile-detail" @click="detailDrawerOpen=true">查看 Step Detail</el-button>
+          <el-button v-if="selectedStep" class="mobile-detail" @click="detailDrawerOpen=true">查看步骤详情</el-button>
         </div>
-        <div v-else class="workspace-placeholder"><span class="state-mark" aria-hidden="true">↖</span><h2>选择一个 Run</h2><p>从最近执行中选择一项，查看目标与当前状态。</p></div>
+        <div v-else class="workspace-placeholder"><span class="state-mark" aria-hidden="true">↖</span><h2>选择一次执行</h2><p>从最近执行中选择一项，查看目标与当前状态。</p></div>
       </section>
-      <aside class="detail-panel" aria-label="Step Detail"><AgentStepDetail :step="selectedStep" :run-final-result="visibleRun?.finalResult||''" /></aside>
+      <aside class="detail-panel" aria-label="步骤详情"><AgentStepDetail :step="selectedStep" :run-final-result="visibleRun?.finalResult||''" /></aside>
     </main>
 
     <el-drawer v-model="runsDrawerOpen" append-to-body class="dream-module-drawer" title="最近执行" direction="ltr" size="min(88vw, 340px)"><AgentRunList :runs="agentStore.runs" :selected-run-id="agentStore.selectedRunId" :loading="agentStore.listLoading" :error="agentStore.listError" @select="chooseRun" @retry="loadRuns" /></el-drawer>
-    <el-drawer v-model="detailDrawerOpen" append-to-body class="dream-module-drawer" title="Step Detail" direction="rtl" size="min(92vw, 420px)"><AgentStepDetail :step="selectedStep" :run-final-result="visibleRun?.finalResult||''" /></el-drawer>
-    <el-dialog v-model="composerOpen" append-to-body class="dream-module-dialog" title="新建 Agent Goal" width="min(92vw, 620px)" :close-on-click-modal="!agentStore.createLoading" :close-on-press-escape="!agentStore.createLoading">
-      <div class="goal-composer"><label for="agent-goal">Goal</label><el-input id="agent-goal" v-model="goalDraft" type="textarea" :rows="7" maxlength="4000" show-word-limit resize="vertical" placeholder="描述你希望 Agent 完成的目标" :disabled="agentStore.createLoading" @keydown.ctrl.enter.prevent="submitGoal" /><p class="composer-help">Agent 将根据目标自主选择可用的只读上下文工具。</p><div v-if="agentStore.createError" class="composer-error" role="alert"><strong>创建请求未确认</strong><p>{{ agentStore.createError }}</p><small>重试会复用同一个 requestId，避免创建重复 Run。</small></div></div>
-      <template #footer><div class="composer-actions"><el-button :disabled="agentStore.createLoading" @click="composerOpen=false">取消</el-button><el-button v-if="agentStore.createError&&agentStore.pendingRequestId" type="primary" :loading="agentStore.createLoading" @click="retryGoal">重试同一请求</el-button><el-button v-else type="primary" :loading="agentStore.createLoading" :disabled="agentStore.createLoading" @click="submitGoal">创建 Run</el-button></div></template>
+    <el-drawer v-model="detailDrawerOpen" append-to-body class="dream-module-drawer" title="步骤详情" direction="rtl" size="min(92vw, 420px)"><AgentStepDetail :step="selectedStep" :run-final-result="visibleRun?.finalResult||''" /></el-drawer>
+    <el-dialog v-model="composerOpen" append-to-body class="dream-module-dialog" title="新建 Agent 目标" width="min(92vw, 620px)" :close-on-click-modal="!agentStore.createLoading" :close-on-press-escape="!agentStore.createLoading">
+      <div class="goal-composer">
+        <div class="resource-picker"><label>关联对象（可选）</label>
+          <div v-if="selectedLinkedResource" class="linked-card"><div class="linked-main"><span class="linked-type">{{ selectedLinkedResource.typeLabel }}</span><strong>{{ selectedLinkedResource.name || '未命名对象' }}</strong><small>{{ selectedLinkedResource.descriptor }}</small></div><div class="linked-actions"><small>#{{ selectedLinkedResource.id }}</small><el-button link :disabled="agentStore.createLoading" @click="cancelResource">取消关联</el-button></div></div>
+          <template v-else>
+            <el-select v-model="resourceChoice" class="resource-select" placeholder="不关联对象，直接在目标中描述" clearable filterable :loading="resourceOptionsLoading" :disabled="agentStore.createLoading" @change="selectResource">
+              <el-option-group label="角色"><el-option v-for="character in resourceOptions.characters" :key="`CHARACTER:${character.id}`" :label="linkedOptionLabel('CHARACTER',character)" :value="`CHARACTER:${character.id}`" /></el-option-group>
+              <el-option-group label="世界"><el-option v-for="world in resourceOptions.worlds" :key="`WORLD:${world.id}`" :label="linkedOptionLabel('WORLD',world)" :value="`WORLD:${world.id}`" /></el-option-group>
+            </el-select>
+            <p class="resource-help">选择后 Agent 会直接使用该对象；也可以留空，在目标里写名称。</p>
+            <p v-if="resourceLoadError" class="resource-error" role="status">{{ resourceLoadError }}</p>
+          </template>
+        </div>
+        <label for="agent-goal">目标</label><el-input id="agent-goal" v-model="goalDraft" type="textarea" :rows="7" maxlength="4000" show-word-limit resize="vertical" placeholder="用自然语言描述你希望 Agent 完成的事，例如：介绍一下这个角色最近的经历" :disabled="agentStore.createLoading" @keydown.ctrl.enter.prevent="submitGoal" /><p class="composer-help">Agent 将根据目标自主选择可用的只读上下文工具，不需要填写工具名或内部 ID。</p><div v-if="agentStore.createError" class="composer-error" role="alert"><strong>创建请求未确认</strong><p>{{ agentStore.createError }}</p><small>目标与关联对象未改变时，可重试同一请求；重试会复用同一个请求 ID，避免创建重复 Run。</small></div>
+      </div>
+      <template #footer><div class="composer-actions"><el-button :disabled="agentStore.createLoading" @click="composerOpen=false">取消</el-button><el-button v-if="agentStore.createError&&retryMatchesDraft" type="primary" :loading="agentStore.createLoading" @click="retryGoal">重试同一请求</el-button><el-button v-else type="primary" :loading="agentStore.createLoading" :disabled="agentStore.createLoading" @click="submitGoal">开始执行</el-button></div></template>
     </el-dialog>
   </div>
 </template>
@@ -54,12 +67,17 @@ import AgentRunList from '../components/agent/AgentRunList.vue'
 import AgentStepTimeline from '../components/agent/AgentStepTimeline.vue'
 import AgentStepDetail from '../components/agent/AgentStepDetail.vue'
 import AgentPayloadBlock from '../components/agent/AgentPayloadBlock.vue'
+import AgentMarkdownResult from '../components/agent/AgentMarkdownResult.vue'
 import DreamEmptyState from '../components/ui/DreamEmptyState.vue'
+import { ElMessage } from 'element-plus'
+import { getCharacterById, getCharacterList } from '../api/character'
+import { getWorldById, getWorldList } from '../api/world'
 import { useAgentStore } from '../stores/agent'
-import { AGENT_EMPTY_STATE, agentRecoveryLabel, agentStatusPresentation, canShowResume, chooseDefaultStep, finalResultPresentation, findFailedStep, formatAgentTime, getResumeLabel, getRunRecoveryPresentation, parseAgentRunId, shouldFollowLatestStep, summarizeAgentGoal } from '../utils/agentPresentation'
+import { AGENT_EMPTY_STATE, agentRecoveryLabel, agentStatusPresentation, canShowResume, chooseDefaultStep, describeAgentLinkedResource, finalResultPresentation, findFailedStep, formatAgentTime, getResumeLabel, getRunRecoveryPresentation, parseAgentRunId, shouldFollowLatestStep, summarizeAgentGoal } from '../utils/agentPresentation'
 
 const route=useRoute(),router=useRouter(),agentStore=useAgentStore()
 const runsDrawerOpen=ref(false),detailDrawerOpen=ref(false),composerOpen=ref(false),goalDraft=ref(''),selectedStepId=ref(null),followLatestStep=ref(true)
+const resourceChoice=ref(''),selectedLinkedResource=ref(null),resourceOptions=ref({characters:[],worlds:[]}),resourceOptionsLoading=ref(false),resourceLoadError=ref('')
 const visibleRun=computed(()=>agentStore.selectedRun?.id===agentStore.selectedRunId?agentStore.selectedRun:null)
 const selectedStep=computed(()=>visibleRun.value?.steps.find(step=>step.id===selectedStepId.value)||null)
 const statusView=computed(()=>agentStatusPresentation(visibleRun.value?.status))
@@ -71,9 +89,70 @@ const finalPayload=computed(()=>finalResultPresentation(visibleRun.value?.finalR
 const loadRuns=()=>agentStore.loadRuns().catch(()=>{})
 const retryDetail=()=>agentStore.loadRun().catch(()=>{})
 const chooseRun=async id=>{runsDrawerOpen.value=false;if(parseAgentRunId(route.query.runId)===id){await agentStore.selectRun(id).catch(()=>{});return}await router.replace({query:{...route.query,runId:String(id)}})}
-const openComposer=()=>{agentStore.createError='';agentStore.pendingGoal='';agentStore.pendingRequestId='';goalDraft.value='';composerOpen.value=true}
-const finishCreate=async run=>{if(!run)return;goalDraft.value='';composerOpen.value=false;await router.replace({query:{...route.query,runId:String(run.id)}})}
-const submitGoal=async()=>{try{await finishCreate(await agentStore.createRun(goalDraft.value))}catch{}}
+const dataOf=response=>response?.data??response
+const linkedOptionLabel=(type,item)=>type==='WORLD'
+  ? `${item.name||'未命名世界'} · ${item.atmosphere||item.scene||'世界'}`
+  : `${item.name||'未命名角色'} · ${item.identity||'角色'}`
+const linkedFromItem=(type,item)=>({
+  type,
+  id:item.id,
+  name:item.name||'',
+  typeLabel:type==='WORLD'?'世界':'角色',
+  descriptor:type==='WORLD'?(item.atmosphere||item.scene||'世界'):(item.identity||item.characterType||'角色')
+})
+const loadResourceOptions=async()=>{
+  if(resourceOptionsLoading.value)return
+  resourceOptionsLoading.value=true;resourceLoadError.value=''
+  try{
+    const [characterResponse,worldResponse]=await Promise.all([getCharacterList(),getWorldList()])
+    resourceOptions.value={characters:dataOf(characterResponse)||[],worlds:dataOf(worldResponse)||[]}
+  }catch(error){resourceLoadError.value=error?.message||'无法加载可选对象。仍可直接在目标中描述名称。'}
+  finally{resourceOptionsLoading.value=false}
+}
+const selectResource=choice=>{
+  if(!choice){cancelResource();return}
+  const [type,rawId]=String(choice).split(':');const id=parseAgentRunId(rawId)
+  if(!id){cancelResource();return}
+  const item=type==='WORLD'
+    ? resourceOptions.value.worlds.find(world=>world.id===id)
+    : resourceOptions.value.characters.find(character=>character.id===id)
+  if(!item){cancelResource();return}
+  selectedLinkedResource.value=linkedFromItem(type,item)
+  resourceChoice.value=choice
+}
+const cancelResource=()=>{selectedLinkedResource.value=null;resourceChoice.value=''}
+const sameLinkedResource=(left,right)=> (left?.type||'')===(right?.type||'')&&(left?.id??null)===(right?.id??null)
+const retryMatchesDraft=computed(()=>Boolean(agentStore.pendingRequestId)
+  &&goalDraft.value.trim()===agentStore.pendingGoal
+  &&sameLinkedResource(selectedLinkedResource.value,agentStore.pendingLinkedResource))
+const openComposer=(linked=null)=>{
+  const preset=linked&&typeof linked==='object'&&linked.id?linked:null
+  agentStore.createError='';agentStore.pendingGoal='';agentStore.pendingRequestId='';agentStore.pendingLinkedResource=null
+  goalDraft.value='';cancelResource()
+  if(preset){selectedLinkedResource.value=preset;resourceChoice.value=`${preset.type}:${preset.id}`}
+  composerOpen.value=true
+  void loadResourceOptions()
+}
+const consumeDetailLink=async()=>{
+  const characterId=parseAgentRunId(route.query.linkedCharacterId)
+  const worldId=parseAgentRunId(route.query.linkedWorldId)
+  if(!characterId&&!worldId)return
+  const nextQuery={...route.query};delete nextQuery.linkedCharacterId;delete nextQuery.linkedWorldId
+  await router.replace({query:nextQuery})
+  void loadResourceOptions()
+  try{
+    if(characterId){const item=dataOf(await getCharacterById(characterId));openComposer(linkedFromItem('CHARACTER',item))}
+    else{const item=dataOf(await getWorldById(worldId));openComposer(linkedFromItem('WORLD',item))}
+  }catch{
+    ElMessage.warning('带入的对象已不可用，请重新选择后再发起目标。')
+    openComposer()
+  }
+}
+const finishCreate=async run=>{if(!run)return;goalDraft.value='';composerOpen.value=false;cancelResource();await router.replace({query:{...route.query,runId:String(run.id)}})}
+const submitGoal=async()=>{
+  const linked=selectedLinkedResource.value?{type:selectedLinkedResource.value.type,id:selectedLinkedResource.value.id,name:selectedLinkedResource.value.name}:null
+  try{await finishCreate(await agentStore.createRun(goalDraft.value,{linkedResource:linked}))}catch{}
+}
 const retryGoal=async()=>{try{await finishCreate(await agentStore.retryCreate())}catch{}}
 const selectStep=id=>{selectedStepId.value=id;followLatestStep.value=shouldFollowLatestStep(id,visibleRun.value?.steps||[]);if(typeof window!=='undefined'&&window.matchMedia?.('(max-width: 760px)').matches)detailDrawerOpen.value=true}
 const resumeSelectedRun=async()=>{const id=visibleRun.value?.id;if(!id||id!==agentStore.selectedRunId||!canShowResume(visibleRun.value))return;await agentStore.resumeRun(id).catch(()=>{})}
@@ -94,7 +173,7 @@ const syncRouteRun=async value=>{
   await agentStore.selectRun(value).catch(()=>{})
 }
 watch(()=>route.query.runId,syncRouteRun)
-onMounted(async()=>{agentStore.attachVisibility();await loadRuns();await syncRouteRun(route.query.runId)})
+onMounted(async()=>{agentStore.attachVisibility();await loadRuns();await syncRouteRun(route.query.runId);await consumeDetailLink()})
 onUnmounted(()=>agentStore.disposePolling())
 onBeforeRouteLeave(()=>agentStore.disposePolling())
 </script>
@@ -149,6 +228,22 @@ onBeforeRouteLeave(()=>agentStore.disposePolling())
 .page-state--empty .dream-empty-state{width:100%;text-align:left}
 .page-state--error .state-mark{color:var(--app-danger);border-color:rgba(185,109,116,.24);background:var(--app-danger-soft)}
 .goal-composer label{display:block;margin-bottom:7px;color:var(--app-text);font-size:12.5px;font-weight:600}
+.resource-picker{margin-bottom:16px}
+.resource-picker label{display:block;margin-bottom:7px;color:var(--app-text);font-size:12.5px;font-weight:600}
+.resource-select{width:100%}
+.resource-help{margin:6px 0 0;color:var(--app-text-secondary);font-size:12px;line-height:1.65}
+.resource-error{margin:6px 0 0;color:var(--app-danger);font-size:12px;line-height:1.6}
+.linked-card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 13px;border:1px solid rgba(199,121,144,.26);border-radius:12px;background:rgba(244,219,227,.28)}
+.linked-main{min-width:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 9px}
+.linked-type{flex:0 0 auto;padding:2px 8px;border:1px solid rgba(199,121,144,.28);border-radius:var(--app-radius-pill);color:var(--app-accent-primary-strong);font-size:11px;font-weight:600;background:var(--app-surface)}
+.linked-main strong{min-width:0;color:var(--app-text);font-size:13px;overflow-wrap:anywhere}
+.linked-main small{flex-basis:100%;color:var(--app-text-secondary);font-size:11.5px;line-height:1.5;overflow-wrap:anywhere}
+.linked-actions{flex:0 0 auto;display:flex;align-items:center;gap:8px}
+.linked-actions small{color:var(--app-text-muted);font-size:11px;font-family:var(--dream-font-mono)}
+.linked-actions :deep(.el-button){margin-left:0}
+.goal-linked{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:10px}
+.linked-chip{padding:3px 9px;border:1px solid rgba(199,121,144,.26);border-radius:var(--app-radius-pill);color:var(--app-accent-primary-strong);font-size:11.5px;font-weight:600;background:rgba(244,219,227,.3)}
+.goal-linked small{color:var(--app-text-secondary);font-size:11.5px;line-height:1.5}
 .goal-composer :deep(.el-textarea__inner){color:var(--app-text);line-height:1.7;background:var(--app-surface);box-shadow:0 0 0 1px var(--app-border-strong) inset}
 .composer-help{margin:8px 0 0;color:var(--app-text-secondary);font-size:12px;line-height:1.7}
 .composer-error{margin-top:14px;padding:12px 13px;border:1px solid rgba(185,109,116,.24);border-radius:12px;color:var(--app-danger);background:var(--app-danger-soft);font-size:12px;line-height:1.6}

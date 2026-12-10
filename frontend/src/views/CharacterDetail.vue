@@ -4,6 +4,7 @@
       <button type="button" @click="router.push('/characters')">← 返回角色列表</button>
       <div v-if="character" class="header-actions">
         <el-button v-if="!editing && character.characterType === 'AI'" type="primary" :loading="startingChat" @click="startChat">开始对话</el-button>
+        <el-button v-if="!editing" @click="handToAgent">交给 Agent</el-button>
         <el-button v-if="!editing" @click="startEditing">编辑</el-button>
         <el-button v-if="!editing" type="danger" plain :loading="deleting" @click="removeCharacter">删除</el-button>
       </div>
@@ -118,6 +119,12 @@ const rules = { name: [{ required: true, message: '请输入角色名称', trigg
 function characterId() {
   const id = Number(route.params.id)
   return Number.isSafeInteger(id) && id > 0 ? id : null
+}
+
+function handToAgent() {
+  const id = character.value?.id
+  if (!Number.isSafeInteger(id) || id <= 0) { ElMessage.error('当前角色不可用，无法交给 Agent。'); return }
+  router.push({ path: '/agent', query: { linkedCharacterId: String(id) } })
 }
 
 async function loadCharacter() {
