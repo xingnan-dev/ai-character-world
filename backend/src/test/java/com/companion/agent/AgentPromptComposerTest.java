@@ -15,7 +15,7 @@ class AgentPromptComposerTest {
     @Test
     void initialPromptContainsStrictCompleteDecisionContract() {
         AgentPromptComposer composer = new AgentPromptComposer(
-                new AgentToolRegistry(List.of(characterTool())));
+                new AgentToolRegistry(List.of(characterTool())), new com.fasterxml.jackson.databind.ObjectMapper());
 
         String system = composer.compose(run(), List.of(), null)
                 .messages().get(0).content();
@@ -44,7 +44,7 @@ class AgentPromptComposerTest {
     @Test
     void correctionPromptIncludesSanitizedValidationReasonAndFullContract() {
         AgentPromptComposer composer = new AgentPromptComposer(
-                new AgentToolRegistry(List.of(characterTool())));
+                new AgentToolRegistry(List.of(characterTool())), new com.fasterxml.jackson.databind.ObjectMapper());
 
         String system = composer.compose(
                         run(),

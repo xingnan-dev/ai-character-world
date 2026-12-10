@@ -20,11 +20,14 @@ public class AgentOrchestrator {
     private final AgentToolExecutor tools;
     private final ObjectMapper mapper;
     private final AgentToolCallIdentity toolCallIdentity;
+    private final AgentLinkedResourceResolver linkedResources;
 
     public AgentOrchestrator(AgentRunLifecycleService lifecycle, AgentDecisionClient decisions,
-                             AgentToolRegistry registry, AgentToolExecutor tools, ObjectMapper mapper) {
+                             AgentToolRegistry registry, AgentToolExecutor tools, ObjectMapper mapper,
+                             AgentLinkedResourceResolver linkedResources) {
         this.lifecycle = lifecycle; this.decisions = decisions; this.registry = registry; this.tools = tools; this.mapper = mapper;
         this.toolCallIdentity = new AgentToolCallIdentity(mapper);
+        this.linkedResources = linkedResources;
     }
 
     public void execute(Long userId, Long runId) {
@@ -36,6 +39,9 @@ public class AgentOrchestrator {
         AgentRun run = lifecycle.requireOwned(userId, runId);
         AgentStep step = null;
         try {
+            // A resource selected at creation time must still exist and belong to the
+            // same user before any decision or tool call is made.
+            linkedResources.revalidate(userId, run);
             while (run.getCurrentStep() < run.getMaxSteps()) {
                 lifecycle.assertExecutionOwner(userId, runId, executionVersion);
                 int number = run.getCurrentStep() + 1;

@@ -56,6 +56,7 @@ public class AgentRunServiceImpl implements AgentRunService {
         AgentRunResponse response = new AgentRunResponse();
         response.setId(run.getId()); response.setRequestId(run.getRequestId()); response.setGoal(run.getGoal());
         response.setStatus(run.getStatus()); response.setCurrentStep(run.getCurrentStep()); response.setMaxSteps(run.getMaxSteps());
+        response.setLinkedResource(linkedResource(run));
         response.setFinalResult(run.getFinalResult()); response.setLastErrorCode(run.getLastErrorCode());
         response.setLastErrorMessage(run.getLastErrorMessage()); response.setVersion(run.getVersion());
         response.setExecutionVersion(run.getExecutionVersion()); applyRecovery(response, run);
@@ -68,11 +69,21 @@ public class AgentRunServiceImpl implements AgentRunService {
         AgentRunListItemResponse response = new AgentRunListItemResponse();
         response.setId(run.getId()); response.setRequestId(run.getRequestId()); response.setGoal(run.getGoal());
         response.setStatus(run.getStatus()); response.setCurrentStep(run.getCurrentStep()); response.setMaxSteps(run.getMaxSteps());
+        response.setLinkedResource(linkedResource(run));
         response.setLastErrorCode(run.getLastErrorCode()); response.setLastErrorMessage(run.getLastErrorMessage());
         AgentRecoveryState recoveryState = lifecycle.recoveryState(run);
         response.setRecoveryState(recoveryState.name()); response.setCanResume(canResume(recoveryState));
         response.setCreateTime(run.getCreateTime()); response.setUpdateTime(run.getUpdateTime()); response.setCompletionTime(run.getCompletionTime());
         return response;
+    }
+
+    private AgentLinkedResourceResponse linkedResource(AgentRun run) {
+        if (run.getLinkedResourceType() == null || run.getLinkedResourceId() == null) return null;
+        AgentLinkedResourceResponse linked = new AgentLinkedResourceResponse();
+        linked.setType(run.getLinkedResourceType());
+        linked.setId(run.getLinkedResourceId());
+        linked.setName(run.getLinkedResourceName());
+        return linked;
     }
 
     private void applyRecovery(AgentRunResponse response, AgentRun run) {
