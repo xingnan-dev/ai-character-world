@@ -16,7 +16,7 @@ CREATE DATABASE companion_local CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
 
 使用有该库权限的本机 MySQL 账号，端口按实际设置；仓库默认端口是 **3307**，不是 3306。验收或试运行应另建库，不清空日常数据。
 
-Flyway 是唯一 schema 来源，当前迁移 V1–V27。启动会自动校验并执行待迁移项；同版本重启显示 `Schema ... is up to date`。推荐显式设置 `SPRING_FLYWAY_BASELINE_ON_MIGRATE=false`，防止将未知的非空库直接当作已有基线。不要修改已执行迁移，不要把空库初始化通过解释为历史库升级通过。接入已有库前先备份并检查迁移历史。
+Flyway 是唯一 schema 来源，当前迁移 V1–V28。启动会自动校验并执行待迁移项；同版本重启显示 `Schema ... is up to date`。推荐显式设置 `SPRING_FLYWAY_BASELINE_ON_MIGRATE=false`，防止将未知的非空库直接当作已有基线。不要修改已执行迁移，不要把空库初始化通过解释为历史库升级通过。接入已有库前先备份并检查迁移历史。
 
 **缺少 AI 配置导致启动失败，并不意味着数据库尚未迁移。** 本轮实际观察到 Flyway 先完成空库迁移，之后才因缺少 `AI_API_KEY` 退出。首次检查务必使用独立库。
 
