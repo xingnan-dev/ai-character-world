@@ -1,7 +1,7 @@
 const RUN_STATUSES = {
   PENDING: { label: '等待执行', tone: 'pending' },
   RUNNING: { label: '执行中', tone: 'running' },
-  COMPLETED: { label: '已完成', tone: 'completed' },
+  COMPLETED: { label: '运行结束', tone: 'completed' },
   FAILED: { label: '执行失败', tone: 'failed' }
 }
 
@@ -13,9 +13,11 @@ const RECOVERY_STATES = {
 }
 
 const TOOL_PRESENTATIONS = {
-  get_character_context: { label: 'Character Context', description: 'Reads the selected Character’s current context.' },
-  search_character_memory: { label: 'Character Memory Search', description: 'Retrieves relevant Character-scoped memories.' },
-  get_world_context: { label: 'World Context', description: 'Reads the selected World context.' }
+  get_character_context: { label: '角色资料读取', description: '读取指定角色的身份与档案。' },
+  search_character_memory: { label: '角色记忆检索', description: '检索与该角色相关的记忆。' },
+  get_world_context: { label: '世界资料读取', description: '读取指定世界的设定与参与角色快照。' },
+  find_world_by_name: { label: '按名称查找世界', description: '在当前账号可访问的世界中查找名称。仅返回有界候选。' },
+  find_character_by_name: { label: '按名称查找角色', description: '在当前账号可访问的角色中查找名称。仅返回有界候选。' }
 }
 
 const text = value => value == null ? '' : String(value)
@@ -61,6 +63,19 @@ export const normalizeAgentStep = step => ({
   completionTime: step?.completionTime ?? null
 })
 
+export const normalizeAgentLinkedResource = value => {
+  if (!value || typeof value !== 'object') return null
+  const type = text(value.type).toUpperCase()
+  const id = nullableInteger(value.id)
+  if (!['WORLD', 'CHARACTER'].includes(type) || !id) return null
+  return {
+    type,
+    id,
+    name: text(value.name),
+    typeLabel: type === 'WORLD' ? '世界' : '角色'
+  }
+}
+
 export const normalizeAgentRun = run => ({
   id: nullableInteger(run?.id),
   requestId: text(run?.requestId),
@@ -68,6 +83,7 @@ export const normalizeAgentRun = run => ({
   status: text(run?.status).toUpperCase(),
   currentStep: integer(run?.currentStep),
   maxSteps: integer(run?.maxSteps),
+  linkedResource: normalizeAgentLinkedResource(run?.linkedResource),
   finalResult: text(run?.finalResult),
   lastErrorCode: text(run?.lastErrorCode),
   lastErrorMessage: sanitizeAgentError(run?.lastErrorMessage),
@@ -97,20 +113,20 @@ export const agentRecoveryLabel = state => RECOVERY_STATES[text(state).toUpperCa
 export const getRunRecoveryPresentation = run => {
   const recoveryState = text(run?.recoveryState).toUpperCase()
   const status = text(run?.status).toUpperCase()
-  if (recoveryState === 'TERMINAL' && status === 'COMPLETED') return { label: 'Completed', description: 'The Agent completed this run.', tone: 'completed' }
-  if (recoveryState === 'TERMINAL' && status === 'FAILED') return { label: 'Failed', description: 'The Agent could not complete this run.', tone: 'failed' }
-  if (recoveryState === 'STALE_RECOVERABLE') return { label: 'Execution paused', description: 'The previous execution is no longer active. Resume continues this existing run from its persisted checkpoint.', tone: 'recoverable' }
-  if (recoveryState === 'ACTIVE') return { label: 'Agent is running', description: 'Execution is active and progress will update automatically.', tone: 'running' }
-  if (recoveryState === 'PENDING') return { label: 'Ready to start', description: 'This run is awaiting execution.', tone: 'pending' }
+  if (recoveryState === 'TERMINAL' && status === 'COMPLETED') return { label: '运行结束', description: 'Agent 已停止执行。运行结束只表示执行结束，不代表目标一定达成。', tone: 'completed' }
+  if (recoveryState === 'TERMINAL' && status === 'FAILED') return { label: '执行失败', description: 'Agent 未能完成这次运行。请查看错误信息或重新发起目标。', tone: 'failed' }
+  if (recoveryState === 'STALE_RECOVERABLE') return { label: '执行已暂停', description: '上一次执行已不再活跃。继续执行会从已保存的步骤恢复这次执行。', tone: 'recoverable' }
+  if (recoveryState === 'ACTIVE') return { label: 'Agent 正在执行', description: '执行正在进行，进度会自动更新。', tone: 'running' }
+  if (recoveryState === 'PENDING') return { label: '可以开始', description: '这次执行正在等待开始。', tone: 'pending' }
   const fallback = agentStatusPresentation(status)
-  return { label: fallback.label, description: 'Run status is available in the execution metadata.', tone: fallback.tone }
+  return { label: fallback.label, description: '执行元数据中提供了当前状态。', tone: fallback.tone }
 }
 
 export const canShowResume = run => run?.canResume === true
   && !['COMPLETED', 'FAILED'].includes(text(run?.status).toUpperCase())
   && ['PENDING', 'STALE_RECOVERABLE'].includes(text(run?.recoveryState).toUpperCase())
 
-export const getResumeLabel = run => text(run?.recoveryState).toUpperCase() === 'PENDING' ? 'Start Agent' : 'Resume Agent'
+export const getResumeLabel = run => text(run?.recoveryState).toUpperCase() === 'PENDING' ? '开始执行' : '继续执行'
 
 export const findFailedStep = steps => Array.isArray(steps)
   ? [...steps].reverse().find(step => text(step?.status).toUpperCase() === 'FAILED') || null
@@ -154,38 +170,38 @@ export const parseStructuredPayload = value => {
 }
 
 export const finalResultPresentation = value => {
-  if (value == null || String(value).trim() === '') return { ...parseStructuredPayload('Completed without a final result.'), empty: true }
+  if (value == null || String(value).trim() === '') return { ...parseStructuredPayload('运行结束，但没有返回结果。'), empty: true }
   return { ...parseStructuredPayload(value), empty: false }
 }
 
 export const getToolPresentation = toolName => TOOL_PRESENTATIONS[text(toolName)] || {
-  label: text(toolName) || 'No tool selected',
-  description: text(toolName) ? 'Read-only Agent tool.' : 'This step does not use a tool.'
+  label: text(toolName) || '未选择工具',
+  description: text(toolName) ? '只读 Agent 工具。' : '这个步骤没有使用工具。'
 }
 
 export const getStepPresentation = step => {
   const status = text(step?.status).toUpperCase()
   const decisionType = text(step?.decisionType).toUpperCase()
-  if (status === 'FAILED') return { label: 'Step failed', phase: 'Result', tone: 'failed' }
-  if (status === 'PENDING') return { label: 'Waiting for decision', phase: 'Decision', tone: 'pending' }
-  if (status === 'TOOL_RUNNING') return { label: 'Retrieving context', phase: 'Action', tone: 'running' }
-  if (status === 'DECIDED' && decisionType === 'TOOL_CALL') return { label: 'Action selected', phase: 'Action', tone: 'decided' }
-  if (status === 'COMPLETED' && decisionType === 'DUPLICATE_TOOL_CALL') return { label: 'Reused previous result', phase: 'Observation', tone: 'reused' }
-  if (status === 'COMPLETED' && decisionType === 'FINAL') return { label: 'Final result', phase: 'Result', tone: 'completed' }
-  if (status === 'COMPLETED' && decisionType === 'TOOL_CALL') return { label: 'Observation received', phase: 'Observation', tone: 'completed' }
-  if (status === 'DECIDED' && decisionType === 'FINAL') return { label: 'Final response selected', phase: 'Result', tone: 'decided' }
-  return { label: status ? status.replaceAll('_', ' ').toLowerCase() : 'Preparing', phase: 'Decision', tone: 'unknown' }
+  if (status === 'FAILED') return { label: '步骤失败', phase: '结果', tone: 'failed' }
+  if (status === 'PENDING') return { label: '等待决策', phase: '决策', tone: 'pending' }
+  if (status === 'TOOL_RUNNING') return { label: '正在读取资料', phase: '行动', tone: 'running' }
+  if (status === 'DECIDED' && decisionType === 'TOOL_CALL') return { label: '已选择行动', phase: '行动', tone: 'decided' }
+  if (status === 'COMPLETED' && decisionType === 'DUPLICATE_TOOL_CALL') return { label: '复用了先前结果', phase: '观察', tone: 'reused' }
+  if (status === 'COMPLETED' && decisionType === 'FINAL') return { label: '运行结果', phase: '结果', tone: 'completed' }
+  if (status === 'COMPLETED' && decisionType === 'TOOL_CALL') return { label: '已获得资料', phase: '观察', tone: 'completed' }
+  if (status === 'DECIDED' && decisionType === 'FINAL') return { label: '已选择最终回复', phase: '结果', tone: 'decided' }
+  return { label: status ? status.replaceAll('_', ' ').toLowerCase() : '准备中', phase: '决策', tone: 'unknown' }
 }
 
 export const formatAttemptSummary = (toolAttemptCount, retryCount, decisionType = '') => {
   const attempts = Math.max(0, integer(toolAttemptCount))
   const retries = Math.max(0, integer(retryCount))
-  if (text(decisionType).toUpperCase() === 'DUPLICATE_TOOL_CALL' && attempts === 0) return 'Reused previous completed result'
-  if (attempts === 0) return 'No tool attempt yet'
-  if (attempts === 1 && retries === 0) return 'First attempt'
-  if (retries === 1) return 'Retried once'
-  if (retries > 1) return `Retried ${retries} times`
-  return `${attempts} tool attempts`
+  if (text(decisionType).toUpperCase() === 'DUPLICATE_TOOL_CALL' && attempts === 0) return '已复用先前完成的结果'
+  if (attempts === 0) return '尚未调用工具'
+  if (attempts === 1 && retries === 0) return '首次尝试'
+  if (retries === 1) return '重试 1 次'
+  if (retries > 1) return `重试 ${retries} 次`
+  return `工具尝试 ${attempts} 次`
 }
 
 export const chooseDefaultStep = steps => {
@@ -214,12 +230,12 @@ export const buildAgentStepDetail = (step, runFinalResult = '') => {
   return {
     kind,
     presentation,
-    decisionSummary: text(step.decisionSummary) || 'No decision summary available yet.',
+    decisionSummary: text(step.decisionSummary) || '暂无决策摘要。',
     tool,
     toolName: text(step.toolName),
     arguments: parseStructuredPayload(step.toolArguments),
     result: parseStructuredPayload(kind === 'final' ? (runFinalResult || step.toolResult) : step.toolResult),
-    resultLabel: kind === 'final' ? 'Final Result' : kind === 'duplicate' ? 'Reused Tool Result' : 'Observation / Result',
+    resultLabel: kind === 'final' ? '运行结果' : kind === 'duplicate' ? '复用的工具结果' : '观察 / 结果',
     attemptSummary: formatAttemptSummary(step.toolAttemptCount, step.retryCount, decisionType),
     toolAttemptCount: integer(step.toolAttemptCount),
     retryCount: integer(step.retryCount),
@@ -241,15 +257,33 @@ export const summarizeAgentGoal = (goal, length = 72) => {
 export const AGENT_EMPTY_STATE = Object.freeze({
   title: '还没有执行记录',
   description: '给 Agent 一个目标，并查看它如何使用上下文和工具完成任务。',
-  actionLabel: '新建目标（下一阶段开放）'
+  actionLabel: '新建目标'
 })
 
 export const validateAgentGoal = value => {
   const goal = text(value).trim()
-  if (!goal) return { valid: false, goal, error: '请输入 Agent Goal。' }
-  if (goal.length > 4000) return { valid: false, goal, error: 'Goal 不能超过 4000 个字符。' }
+  if (!goal) return { valid: false, goal, error: '请输入目标。' }
+  if (goal.length > 4000) return { valid: false, goal, error: '目标不能超过 4000 个字符。' }
   return { valid: true, goal, error: '' }
 }
+
+export const validateAgentLinkedResource = value => {
+  if (value == null) return { valid: true, linkedResource: null, error: '' }
+  const type = text(value.type).toUpperCase()
+  const id = nullableInteger(value.id)
+  if (!['WORLD', 'CHARACTER'].includes(type) || !id || id <= 0) {
+    return { valid: false, linkedResource: null, error: '关联对象无效，请重新选择。' }
+  }
+  return {
+    valid: true,
+    linkedResource: { type, id, name: text(value.name) },
+    error: ''
+  }
+}
+
+export const describeAgentLinkedResource = linked => linked
+  ? `${linked.typeLabel || (linked.type === 'WORLD' ? '世界' : '角色')} · ${linked.name || `#${linked.id}`}`
+  : ''
 
 export const createAgentRequestId = cryptoSource => {
   const source = cryptoSource || globalThis.crypto

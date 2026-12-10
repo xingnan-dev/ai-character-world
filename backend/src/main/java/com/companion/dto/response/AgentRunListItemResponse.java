@@ -11,6 +11,7 @@ public class AgentRunListItemResponse {
     private String status;
     private Integer currentStep;
     private Integer maxSteps;
+    private AgentLinkedResourceResponse linkedResource;
     private String lastErrorCode;
     private String lastErrorMessage;
     private Boolean canResume;

@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { createAgentRun, getAgentRun, listAgentRuns, resumeAgentRun } from '../api/agent'
 import { createAgentPollingController, isTerminalAgentStatus } from '../utils/agentPollingController'
-import { canShowResume, createAgentRequestId, normalizeAgentRun, normalizeAgentRunPage, parseAgentRunId, validateAgentGoal } from '../utils/agentPresentation'
+import { canShowResume, createAgentRequestId, normalizeAgentRun, normalizeAgentRunPage, parseAgentRunId, validateAgentGoal, validateAgentLinkedResource } from '../utils/agentPresentation'
 
 const pollingControllers = new WeakMap()
 const createPromises = new WeakMap()
@@ -71,6 +71,7 @@ export const useAgentStore = defineStore('agent', {
     resumeError: '',
     pendingGoal: '',
     pendingRequestId: '',
+    pendingLinkedResource: null,
     pollingRunId: null,
     pollingActive: false,
     pollingWarning: '',
@@ -91,7 +92,7 @@ export const useAgentStore = defineStore('agent', {
         this.listLoading = false
       }
     },
-    async createRun(goal, { retry = false } = {}) {
+    async createRun(goal, { retry = false, linkedResource = null } = {}) {
       const duplicate = createPromises.get(detailGenerationKey(this))
       if (duplicate) return duplicate
       const candidate = retry ? this.pendingGoal : goal
@@ -100,18 +101,29 @@ export const useAgentStore = defineStore('agent', {
         this.createError = validation.error
         return null
       }
+      const linked = validateAgentLinkedResource(retry ? this.pendingLinkedResource : linkedResource)
+      if (!linked.valid) {
+        this.createError = linked.error
+        return null
+      }
       if (retry && !this.pendingRequestId) {
-        this.createError = '没有可重试的 Goal。'
+        this.createError = '没有可重试的目标。'
         return null
       }
       const requestId = retry ? this.pendingRequestId : createAgentRequestId()
       this.pendingGoal = validation.goal
       this.pendingRequestId = requestId
+      this.pendingLinkedResource = linked.linkedResource
       this.createLoading = true
       this.createError = ''
+      const payload = {
+        requestId,
+        goal: validation.goal,
+        ...(linked.linkedResource ? { linkedResource: { type: linked.linkedResource.type, id: linked.linkedResource.id } } : {})
+      }
       const task = (async () => {
         try {
-          const run = normalizeAgentRun(dataOf(await createAgentRun({ requestId, goal: validation.goal })))
+          const run = normalizeAgentRun(dataOf(await createAgentRun(payload)))
           if (!run.id) throw new Error('Agent API 未返回有效 Run ID。')
           this.stopPolling()
           nextDetailGeneration(this)
@@ -121,6 +133,7 @@ export const useAgentStore = defineStore('agent', {
           syncRunSummary(this, run)
           this.pendingGoal = ''
           this.pendingRequestId = ''
+          this.pendingLinkedResource = null
           void this.loadRuns().catch(() => {})
           if (!isTerminalAgentStatus(run.status)) this.startPolling(run.id)
           return run

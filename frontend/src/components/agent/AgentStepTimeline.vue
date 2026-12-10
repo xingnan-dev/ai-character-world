@@ -1,8 +1,8 @@
 <template>
-  <section class="step-timeline" aria-label="Agent Step Timeline">
-    <header class="timeline-header"><div><span class="eyebrow">STEP TIMELINE</span><h3>Execution Timeline</h3></div><span>{{ orderedSteps.length }} steps</span></header>
+  <section class="step-timeline" aria-label="Agent 步骤时间线">
+    <header class="timeline-header"><div><span class="eyebrow">执行时间线</span><h3>执行步骤</h3></div><span>共 {{ orderedSteps.length }} 步</span></header>
     <DreamEmptyState v-if="orderedSteps.length===0" compact title="等待第一步决策" description="Agent 正在准备第一次决策，状态会自动更新。" />
-    <ol v-else class="timeline-list" role="listbox" aria-label="Execution steps">
+    <ol v-else class="timeline-list" role="listbox" aria-label="执行步骤">
       <li v-for="(step,index) in orderedSteps" :key="step.id || step.stepNumber" class="timeline-node">
         <button
           :ref="element=>setButtonRef(element,index)"
@@ -18,7 +18,7 @@
           @keydown="handleKeydown($event,index)"
         >
           <span class="node-marker" :data-tone="getStepPresentation(step).tone" aria-hidden="true">{{ nodeSymbol(step) }}</span>
-          <span class="step-content"><span class="step-heading"><strong>Step {{ step.stepNumber }}</strong><span class="phase">{{ getStepPresentation(step).phase }}</span><span class="status" :data-tone="getStepPresentation(step).tone">{{ getStepPresentation(step).label }}</span></span><span class="decision-type">{{ step.decisionType || 'Decision pending' }}</span><span class="summary"><b>Decision Summary</b>{{ summarize(step.decisionSummary) }}</span><span v-if="step.toolName" class="tool-name">{{ getToolPresentation(step.toolName).label }} <small>{{ step.toolName }}</small></span><time>{{ formatAgentTime(step.updateTime || step.createTime) }}</time></span>
+          <span class="step-content"><span class="step-heading"><strong>步骤 {{ step.stepNumber }}</strong><span class="phase">{{ getStepPresentation(step).phase }}</span><span class="status" :data-tone="getStepPresentation(step).tone">{{ getStepPresentation(step).label }}</span></span><span class="decision-type">{{ step.decisionType || '等待决策' }}</span><span class="summary"><b>决策摘要</b>{{ summarize(step.decisionSummary) }}</span><span v-if="step.toolName" class="tool-name">{{ getToolPresentation(step.toolName).label }} <small>{{ step.toolName }}</small></span><time>{{ formatAgentTime(step.updateTime || step.createTime) }}</time></span>
         </button>
       </li>
     </ol>
@@ -34,7 +34,7 @@ const props=defineProps({steps:{type:Array,default:()=>[]},selectedStepId:{type:
 const emit=defineEmits(['select'])
 const buttonRefs=ref([])
 const orderedSteps=computed(()=>[...props.steps].sort((a,b)=>a.stepNumber-b.stepNumber))
-const summarize=value=>summarizeAgentGoal(value||'No decision summary available yet.',110)
+const summarize=value=>summarizeAgentGoal(value||'暂无决策摘要。',110)
 const nodeSymbol=step=>step.decisionType==='FINAL'?'✦':step.decisionType==='DUPLICATE_TOOL_CALL'?'◎':step.status==='TOOL_RUNNING'?'◉':step.decisionType==='TOOL_CALL'?'◇':'●'
 const setButtonRef=(element,index)=>{if(element)buttonRefs.value[index]=element}
 const selectStep=step=>emit('select',step.id)

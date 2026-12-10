@@ -17,10 +17,11 @@
         :aria-label="`选择 Agent Run ${run.id}：${summarizeAgentGoal(run.goal)}`"
         @click="$emit('select', run.id)"
       >
-        <span class="run-item__top"><strong>Run #{{ run.id }}</strong><span class="status" :data-tone="agentStatusPresentation(run.status).tone">{{ agentStatusPresentation(run.status).label }}</span></span>
+        <span class="run-item__top"><strong>执行 #{{ run.id }}</strong><span class="status" :data-tone="agentStatusPresentation(run.status).tone">{{ agentStatusPresentation(run.status).label }}</span></span>
         <span class="run-item__goal">{{ summarizeAgentGoal(run.goal) }}</span>
-        <span v-if="canShowResume(run)" class="resume-badge">Resume available</span>
-        <span class="run-item__meta"><span>{{ getRunRecoveryPresentation(run).label }} · {{ run.currentStep }} / {{ run.maxSteps }} steps</span><time>{{ formatAgentTime(run.updateTime || run.createTime) }}</time></span>
+        <span v-if="run.linkedResource" class="run-item__linked">{{ describeAgentLinkedResource(run.linkedResource) }}</span>
+        <span v-if="canShowResume(run)" class="resume-badge">可继续执行</span>
+        <span class="run-item__meta"><span>{{ getRunRecoveryPresentation(run).label }} · {{ run.currentStep }} / {{ run.maxSteps }} 步</span><time>{{ formatAgentTime(run.updateTime || run.createTime) }}</time></span>
       </button>
     </div>
   </section>
@@ -28,7 +29,7 @@
 
 <script setup>
 import DreamEmptyState from '../ui/DreamEmptyState.vue'
-import { agentStatusPresentation, canShowResume, formatAgentTime, getRunRecoveryPresentation, summarizeAgentGoal } from '../../utils/agentPresentation'
+import { agentStatusPresentation, canShowResume, describeAgentLinkedResource, formatAgentTime, getRunRecoveryPresentation, summarizeAgentGoal } from '../../utils/agentPresentation'
 
 defineProps({
   runs: { type: Array, default: () => [] },
@@ -55,6 +56,7 @@ defineEmits(['select', 'retry'])
 .run-item__top strong{color:var(--app-text);font-family:var(--dream-font-annotation);font-size:11.5px}
 .run-item__goal{display:-webkit-box;overflow:hidden;margin:7px 0;color:var(--app-text-secondary);font-size:12.5px;line-height:1.5;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .run-item__meta{color:var(--app-text-muted);font-size:10.5px;line-height:1.5}
+.run-item__linked{display:inline-block;max-width:100%;margin-bottom:6px;padding:2px 7px;border:1px solid rgba(199,121,144,.22);border-radius:var(--app-radius-pill);color:var(--app-accent-primary-strong);font-size:10px;font-weight:600;background:rgba(244,219,227,.28);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .run-item__meta span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .run-item__meta time{flex:0 0 auto}
 .status{padding:3px 7px;border:1px solid var(--app-border);border-radius:var(--app-radius-pill);font-size:10px;font-weight:600;background:var(--app-surface-inset)}

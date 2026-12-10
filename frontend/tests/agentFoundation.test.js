@@ -110,7 +110,7 @@ test('query runId parsing accepts only positive safe integer identities', () => 
 })
 
 test('initial URL restoration loads the Run after the recent list is ready', () => {
-  assert.match(workspace, /onMounted\(async\(\)=>\{agentStore\.attachVisibility\(\);await loadRuns\(\);await syncRouteRun\(route\.query\.runId\)\}\)/)
+  assert.match(workspace, /onMounted\(async\(\)=>\{agentStore\.attachVisibility\(\);await loadRuns\(\);await syncRouteRun\(route\.query\.runId\);await consumeDetailLink\(\)\}\)/)
   assert.doesNotMatch(workspace, /watch\(\(\)=>route\.query\.runId[\s\S]{0,500}immediate:true/)
 })
 
@@ -118,7 +118,7 @@ test('empty state is product-facing and opens the Goal composer', () => {
   assert.equal(AGENT_EMPTY_STATE.title, '还没有执行记录')
   assert.match(AGENT_EMPTY_STATE.description, /目标/)
   assert.match(workspace, /@click="openComposer">＋ 新建目标/)
-  assert.match(workspace, /title="新建 Agent Goal"/)
+  assert.match(workspace, /title="新建 Agent 目标"/)
 })
 
 test('invalid runId produces an explicit detail error instead of an API call', () => {

@@ -313,7 +313,8 @@ CREATE TABLE IF NOT EXISTS t_world_memory (
 CREATE TABLE IF NOT EXISTS t_agent_run (
  id BIGINT AUTO_INCREMENT PRIMARY KEY, user_id BIGINT NOT NULL, request_id VARCHAR(64) NOT NULL,
  goal VARCHAR(4000) NOT NULL, status VARCHAR(32) NOT NULL, current_step INT NOT NULL DEFAULT 0,
- max_steps INT NOT NULL DEFAULT 6, final_result CLOB, last_error_code VARCHAR(64),
+ max_steps INT NOT NULL DEFAULT 6, linked_resource_type VARCHAR(16), linked_resource_id BIGINT,
+ linked_resource_name VARCHAR(100), final_result CLOB, last_error_code VARCHAR(64),
  last_error_message VARCHAR(1000), version INT NOT NULL DEFAULT 0, execution_version INT NOT NULL DEFAULT 0, create_time DATETIME NOT NULL,
  update_time DATETIME NOT NULL, completion_time DATETIME, UNIQUE(user_id, request_id)
 );

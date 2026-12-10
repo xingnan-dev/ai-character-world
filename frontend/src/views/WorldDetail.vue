@@ -1,6 +1,6 @@
 <template>
   <div class="detail-page dream-module">
-    <header class="page-header"><button @click="router.push('/worlds')">← 返回世界列表</button><div class="header-actions"><el-button v-if="world && !editing" @click="startEditing">编辑世界</el-button><el-button type="primary" :disabled="!world" @click="enterWorld">进入世界</el-button></div></header>
+    <header class="page-header"><button @click="router.push('/worlds')">← 返回世界列表</button><div class="header-actions"><el-button v-if="world && !editing" @click="handToAgent">交给 Agent</el-button><el-button v-if="world && !editing" @click="startEditing">编辑世界</el-button><el-button type="primary" :disabled="!world" @click="enterWorld">进入世界</el-button></div></header>
     <main v-loading="worldStore.loading">
       <div v-if="worldStore.error && !world" class="state-card"><p>{{ worldStore.error }}</p><el-button @click="load">重新加载</el-button></div>
       <DreamEmptyState v-else-if="!worldStore.loading && !world" title="世界不存在或已被删除" description="这个世界可能已经结束，或者链接已经失效。" hint="回到世界列表，继续探索其他宇宙。">
@@ -38,6 +38,7 @@ import { worldInteractionLocation } from '../utils/worldNavigation'
 const route=useRoute();const router=useRouter();const worldStore=useWorldStore();const userStore=useUserStore();const world=computed(()=>worldStore.currentWorld)
 const editing=ref(false),editingRoster=ref(false),saving=ref(false),savingRoster=ref(false),formRef=ref(null);const form=reactive(createWorldForm());const characters=ref([]),selectedCharacters=ref([]);const rules={name:[{required:true,message:'请输入世界名称',trigger:'blur'}]}
 function worldId(){const id=Number(route.params.worldId);return Number.isSafeInteger(id)&&id>0?id:null}
+function handToAgent(){const id=worldId();if(!id){ElMessage.error('当前世界不可用，无法交给 Agent。');return}router.push({path:'/agent',query:{linkedWorldId:String(id)}})}
 async function load(){const id=worldId();if(!id){worldStore.error='无效的World ID';return}try{await worldStore.loadDetail(id)}catch(error){console.error('Load world failed:',error)}}
 function startEditing(){Object.assign(form,createWorldForm(world.value));editing.value=true}
 async function saveWorld(){const valid=await formRef.value?.validate().catch(()=>false);if(!valid||saving.value)return;saving.value=true;try{await worldStore.update(worldId(),buildWorldSemanticPayload({...form,sourceDescription:world.value.sourceDescription}));editing.value=false;ElMessage.success('世界设定已更新')}catch(error){console.error('Update world failed:',error)}finally{saving.value=false}}

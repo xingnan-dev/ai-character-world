@@ -1,14 +1,14 @@
 <template>
   <section v-if="detail" class="step-detail" :data-kind="detail.kind" :data-tool="detail.toolName || undefined">
-    <header class="detail-header"><div><span class="eyebrow">STEP {{ step.stepNumber }}</span><h2>{{ detail.presentation.label }}</h2></div><span class="phase">{{ detail.presentation.phase }}</span></header>
-    <section v-if="detail.kind==='duplicate'" class="guard-note"><strong>Reused Previous Result</strong><p>The same completed tool call had already succeeded, so the Agent reused the existing result instead of executing it again.</p></section>
-    <section v-if="detail.kind==='failed'" class="failure-note"><strong>Step Failed</strong><span>{{ detail.errorCode || 'STEP_ERROR' }}</span><p>{{ detail.errorMessage || 'The step could not be completed.' }}</p></section>
-    <section class="detail-section"><h3>Decision Summary</h3><p>{{ detail.decisionSummary }}</p></section>
-    <section v-if="detail.toolName" class="detail-section tool-section"><div class="section-heading"><h3>Tool</h3><span>Read-only</span></div><strong>{{ detail.tool.label }}</strong><code>{{ detail.toolName }}</code><p>{{ detail.tool.description }}</p></section>
-    <AgentPayloadBlock v-if="detail.toolName" title="Arguments" :payload="detail.arguments" />
-    <section v-if="detail.waitingForResult" class="waiting-result" role="status"><strong>Tool in progress</strong><p>Waiting for tool result.</p></section>
+    <header class="detail-header"><div><span class="eyebrow">步骤 {{ step.stepNumber }}</span><h2>{{ detail.presentation.label }}</h2></div><span class="phase">{{ detail.presentation.phase }}</span></header>
+    <section v-if="detail.kind==='duplicate'" class="guard-note"><strong>已复用先前结果</strong><p>相同的工具调用此前已成功完成，Agent 直接复用了已有结果，没有重复执行。</p></section>
+    <section v-if="detail.kind==='failed'" class="failure-note"><strong>步骤失败</strong><span>{{ detail.errorCode || 'STEP_ERROR' }}</span><p>{{ detail.errorMessage || '该步骤未能完成。' }}</p></section>
+    <section class="detail-section"><h3>决策摘要</h3><p>{{ detail.decisionSummary }}</p></section>
+    <section v-if="detail.toolName" class="detail-section tool-section"><div class="section-heading"><h3>工具</h3><span>只读</span></div><strong>{{ detail.tool.label }}</strong><code>{{ detail.toolName }}</code><p>{{ detail.tool.description }}</p></section>
+    <AgentPayloadBlock v-if="detail.toolName" title="工具参数" :payload="detail.arguments" />
+    <section v-if="detail.waitingForResult" class="waiting-result" role="status"><strong>工具执行中</strong><p>正在等待工具结果。</p></section>
     <AgentPayloadBlock v-else-if="detail.kind==='tool'||detail.kind==='duplicate'||detail.kind==='final'" :title="detail.resultLabel" :payload="detail.result" />
-    <section class="detail-section metadata"><h3>Execution Metadata</h3><dl><div><dt>Attempt</dt><dd>{{ detail.attemptSummary }}</dd></div><div><dt>Tool attempts</dt><dd>{{ detail.toolAttemptCount }}</dd></div><div><dt>Retries</dt><dd>{{ detail.retryCount }}</dd></div><div v-if="detail.toolCallId"><dt>Tool call ID</dt><dd class="technical">{{ detail.toolCallId }}</dd></div><div><dt>Created</dt><dd>{{ formatAgentTime(detail.createTime) }}</dd></div><div><dt>Updated</dt><dd>{{ formatAgentTime(detail.updateTime) }}</dd></div><div><dt>Completed</dt><dd>{{ formatAgentTime(detail.completionTime) }}</dd></div></dl></section>
+    <section class="detail-section metadata"><h3>执行元数据</h3><dl><div><dt>尝试</dt><dd>{{ detail.attemptSummary }}</dd></div><div><dt>工具尝试次数</dt><dd>{{ detail.toolAttemptCount }}</dd></div><div><dt>重试次数</dt><dd>{{ detail.retryCount }}</dd></div><div v-if="detail.toolCallId"><dt>工具调用 ID</dt><dd class="technical">{{ detail.toolCallId }}</dd></div><div><dt>创建时间</dt><dd>{{ formatAgentTime(detail.createTime) }}</dd></div><div><dt>更新时间</dt><dd>{{ formatAgentTime(detail.updateTime) }}</dd></div><div><dt>完成时间</dt><dd>{{ formatAgentTime(detail.completionTime) }}</dd></div></dl></section>
   </section>
   <section v-else class="detail-empty"><DreamEmptyState compact title="选择执行步骤" description="从时间线选择一个步骤，查看决策摘要、工具参数、observation 与结果。" hint="可使用方向键在步骤之间移动。" /></section>
 </template>
