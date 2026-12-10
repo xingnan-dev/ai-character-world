@@ -45,6 +45,28 @@ class WorldMemoryServiceImplTest {
     @Test void sameTypeAndKeyUpdatesExistingRow(){WorldMemory old=memory(5,2,"investigation_status","old",50,4);when(memories.selectOne(any())).thenReturn(null,old);when(memories.updateIfVersionMatches(any(),eq(4))).thenReturn(1);service.consolidate(1L,2L,3L,candidate("investigation_status","new"));verify(memories).updateIfVersionMatches(same(old),eq(4));assertThat(old.getContent()).isEqualTo("new");}
     @Test void contentUpdateChangesDedupeHash(){WorldMemory old=memory(5,2,"k","old",50,1);old.setDedupeHash("oldhash");when(memories.selectOne(any())).thenReturn(null,old);when(memories.updateIfVersionMatches(any(),anyInt())).thenReturn(1);service.consolidate(1L,2L,3L,candidate("k","new"));assertThat(old.getDedupeHash()).isNotEqualTo("oldhash").hasSize(64);}
     @Test void differentKeyCreatesNewMemory(){when(memories.selectOne(any())).thenReturn(null);service.consolidate(1L,2L,3L,candidate("new-key","new"));verify(memories).insert(any());}
+    @Test void laterExplicitChangeUpdatesOnlyTheTargetedItem(){
+        WorldMemory target=memory(5,2,"reservation","OLD_LIMIT",50,1);
+        WorldMemory unrelated=memory(6,2,"snack_limit","SNACK_LIMIT",50,0);
+        when(memories.selectOne(any())).thenReturn(null,target);
+        when(memories.updateIfVersionMatches(any(),eq(1))).thenReturn(1);
+        service.consolidate(1L,2L,5L,candidate("reservation","NEW_LIMIT"));
+        assertThat(target.getContent()).isEqualTo("NEW_LIMIT");
+        assertThat(unrelated.getContent()).isEqualTo("SNACK_LIMIT");
+        verify(memories).updateIfVersionMatches(same(target),eq(1));
+        verify(memories,never()).updateIfVersionMatches(same(unrelated),anyInt());
+    }
+    @Test void explicitReleaseUpdatesItsKeyWithoutTouchingOtherLimits(){
+        WorldMemory target=memory(5,2,"reservation","STILL_RESERVED",50,1);
+        WorldMemory unrelated=memory(6,2,"coffee_limit","COFFEE_LIMIT",50,0);
+        when(memories.selectOne(any())).thenReturn(null,target);
+        when(memories.updateIfVersionMatches(any(),eq(1))).thenReturn(1);
+        service.consolidate(1L,2L,6L,candidate("reservation","RELEASED_LIMIT"));
+        assertThat(target.getContent()).isEqualTo("RELEASED_LIMIT");
+        assertThat(unrelated.getContent()).isEqualTo("COFFEE_LIMIT");
+        verify(memories).updateIfVersionMatches(same(target),eq(1));
+        verify(memories,never()).updateIfVersionMatches(same(unrelated),anyInt());
+    }
     @Test void staleVersionCasRejected(){WorldMemory old=memory(5,2,"k","old",50,1);when(memories.selectOne(any())).thenReturn(null,old,old);when(memories.updateIfVersionMatches(any(),anyInt())).thenReturn(0);assertThatThrownBy(()->service.consolidate(1L,2L,3L,candidate("k","new"))).isInstanceOf(IllegalStateException.class);verify(memories,times(2)).updateIfVersionMatches(any(),anyInt());}
     @Test void firstCasConflictRetriesOnce(){WorldMemory old=memory(5,2,"k","old",50,1);when(memories.selectOne(any())).thenReturn(null,old,old);when(memories.updateIfVersionMatches(any(),anyInt())).thenReturn(0,1);service.consolidate(1L,2L,3L,candidate("k","new"));verify(memories,times(2)).updateIfVersionMatches(any(),anyInt());}
     @Test void secondConflictReturnsLatest(){staleVersionCasRejected();verify(memories,never()).insert(any());}
