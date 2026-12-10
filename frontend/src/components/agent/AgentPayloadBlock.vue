@@ -1,8 +1,8 @@
 <template>
   <section class="payload-block">
-    <header><h4>{{ title }}</h4><span>{{ payload.kind==='json'?'Structured JSON':'Text' }}</span></header>
+    <header><h4>{{ title }}</h4><span>{{ payload.kind==='json'?'结构化 JSON':'文本' }}</span></header>
     <pre :class="{ 'is-collapsed': payload.isLong&&!expanded }">{{ payload.formatted }}</pre>
-    <button v-if="payload.isLong" type="button" :aria-label="`${expanded?'Collapse':'Expand'} ${title}`" @click="expanded=!expanded">{{ expanded?'收起':'展开全部' }}</button>
+    <button v-if="payload.isLong" type="button" :aria-label="`${expanded?'收起':'展开'}${title}`" @click="expanded=!expanded">{{ expanded?'收起':'展开全部' }}</button>
   </section>
 </template>
 

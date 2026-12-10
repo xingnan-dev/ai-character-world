@@ -69,7 +69,8 @@ test('new Goal request IDs use UUID capability and stay within backend length', 
 })
 
 test('store create sends requestId and Goal without developer controls', () => {
-  assert.match(storeSource, /createAgentRun\(\{ requestId, goal: validation\.goal \}\)/)
+  assert.match(storeSource, /createAgentRun\(payload\)/)
+  assert.match(storeSource, /requestId,\s*\n\s*goal: validation\.goal/)
   assert.doesNotMatch(pageSource, /temperature|model picker|Tool picker|system prompt/i)
 })
 
@@ -83,7 +84,7 @@ test('successful create selects Run, refreshes list and conditionally starts pol
 test('create retry retains Goal and reuses the pending requestId', () => {
   assert.match(storeSource, /const requestId = retry \? this\.pendingRequestId : createAgentRequestId\(\)/)
   assert.match(storeSource, /retryCreate\(\)[\s\S]*retry: true/)
-  assert.match(pageSource, /重试会复用同一个 requestId/)
+  assert.match(pageSource, /重试会复用同一个请求 ID/)
 })
 
 test('duplicate create submissions share one in-flight operation', () => {
