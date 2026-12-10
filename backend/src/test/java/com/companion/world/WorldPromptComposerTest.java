@@ -54,10 +54,66 @@ class WorldPromptComposerTest {
         assertThat(prompt.messages()).hasSize(2);
         assertThat(prompt.messages().get(0).content())
                 .contains("暴雨中的港口", "不能离开灯塔", "紧张但合作", "灯塔顶层观测室", "当前角色的不可变快照", "姓名=周", "- 林", "- 周");
+        assertThat(prompt.messages()).extracting(com.companion.ai.model.LlmMessage::role)
+                .containsExactly(com.companion.ai.model.LlmRole.SYSTEM, com.companion.ai.model.LlmRole.USER);
         assertThat(prompt.messages().get(1).content())
-                .contains("用户：发生了什么？", "林：船回来了。", "轮到“周”");
+                .contains("当前用户发言（本轮最新，约束所有参与者）", "用户：发生了什么？",
+                        "本轮先前已完成的角色发言（按发生顺序）", "林：船回来了。", "轮到“周”");
         assertThat(prompt.metadata()).containsEntry("worldId", 3L)
                 .containsEntry("roundId", 8L).containsEntry("participantId", 11L);
+    }
+
+    @Test
+    void latestUserInputIsSeparateFromMemoryAndPrecedesSameRoundSpeech() {
+        PromptTemplateRenderer renderer = new PromptTemplateRenderer();
+        WorldPromptComposer composer = new WorldPromptComposer(
+                new ClasspathPromptTemplateLoader(new DefaultResourceLoader(), renderer), renderer);
+        CharacterWorld world = new CharacterWorld();
+        world.setId(3L); world.setName("海岸"); world.setBackground("潮声不断");
+        CharacterSnapshot user = new CharacterSnapshot(1, 1L, "USER", "用户", null,
+                null, null, null, null, null, null, CharacterSnapshot.Profile.empty(), "INITIAL", null, null, null);
+        WorldActorContext first = actor(10L, 1, "林");
+        WorldActorContext second = actor(11L, 2, "周");
+
+        ComposedChatPrompt prompt = composer.compose(7L, world, 9L, second, List.of(first, second), user,
+                "CURRENT_LIMIT_MARKER", List.of(new WorldPromptComposer.WorldSpeech("林", "PRIOR_SPEECH_MARKER")),
+                "[WORLD_STATE] OLD_PROPOSAL_MARKER");
+
+        String system = prompt.messages().get(0).content();
+        String turn = prompt.messages().get(1).content();
+        assertThat(system).contains("OLD_PROPOSAL_MARKER").doesNotContain("CURRENT_LIMIT_MARKER");
+        assertThat(turn).contains("CURRENT_LIMIT_MARKER", "PRIOR_SPEECH_MARKER",
+                "当前用户发言", "本轮先前已完成的角色发言");
+        assertThat(turn.indexOf("CURRENT_LIMIT_MARKER")).isLessThan(turn.indexOf("PRIOR_SPEECH_MARKER"));
+        assertThat(turn.indexOf("本轮先前已完成的角色发言")).isLessThan(turn.indexOf("PRIOR_SPEECH_MARKER"));
+    }
+
+    @Test
+    void everyParticipantReceivesTheSameCurrentUserConstraintInItsOwnTurn() {
+        PromptTemplateRenderer renderer = new PromptTemplateRenderer();
+        WorldPromptComposer composer = new WorldPromptComposer(
+                new ClasspathPromptTemplateLoader(new DefaultResourceLoader(), renderer), renderer);
+        CharacterWorld world = new CharacterWorld(); world.setId(3L); world.setName("海岸");
+        CharacterSnapshot user = new CharacterSnapshot(1, 1L, "USER", "用户", null,
+                null, null, null, null, null, null, CharacterSnapshot.Profile.empty(), "INITIAL", null, null, null);
+        List<WorldActorContext> roster = List.of(actor(10L, 1, "林"), actor(11L, 2, "周"));
+        for (WorldActorContext participant : roster) {
+            ComposedChatPrompt prompt = composer.compose(7L, world, 9L, participant, roster, user,
+                    "SHARED_CURRENT_CONSTRAINT", List.of(), "");
+            assertThat(prompt.messages().get(1).content())
+                    .contains("当前用户发言", "SHARED_CURRENT_CONSTRAINT", "（无）");
+        }
+    }
+
+    @Test
+    void worldContractKeepsItemScopedUpdatesReleasesAndPendingRoleRequests() {
+        String system = memoryPrompt("OLD_MEMORY_MARKER").messages().get(0).content();
+        assertThat(system)
+                .contains("按事项更新", "其他未被修改的限制继续有效",
+                        "明确解除的限制不再作为禁止项", "不得被重新分配",
+                        "必须明确请求用户改变限制", "在用户明确同意前保持原限制",
+                        "不得把计划说成已完成", "来源 Event 编号越大表示记录越新",
+                        "若旧记录与更新的明确 USER 决定冲突，以更新的决定为准");
     }
 
     private WorldActorContext actor(long id, int order, String name) {

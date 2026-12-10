@@ -52,4 +52,32 @@ class LlmWorldMemoryExtractorTest {
         reply("{\"memories\":[" + String.join(",", java.util.Collections.nCopies(8,item)) + "]}");
         assertThat(extractor.extract(context)).hasSize(5);
     }
+
+    @Test void extractionContractKeepsItemScopedUpdatesReleasesAndPendingPlansDistinct() {
+        reply("{\"memories\":[]}");
+        extractor.extract(context);
+        var system = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(client).complete(system.capture(), anyString(), anyInt());
+        assertThat(system.getValue()).contains(
+                "current constraints",
+                "only for the item it changes",
+                "explicit release updates that item",
+                "unrelated constraints remain in force",
+                "Reuse an existing memory_key",
+                "Do not promote an AI proposal",
+                "never as authorization to spend or act");
+    }
+
+    @Test void extractionReceivesExistingKeyedConstraintsAndCompletedEvidence() {
+        var contextWithMemory = new WorldMemoryExtractionContext(
+                "world", "actor", "Event 7 [USER_MESSAGE]: CURRENT_CONSTRAINT",
+                "[WORLD_STATE] OLD_CONSTRAINT", java.util.Map.of(7L, "CURRENT_CONSTRAINT"));
+        reply("{\"memories\":[]}");
+        extractor.extract(contextWithMemory);
+        var system = org.mockito.ArgumentCaptor.forClass(String.class);
+        var user = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(client).complete(system.capture(), user.capture(), anyInt());
+        assertThat(user.getValue()).contains("OLD_CONSTRAINT", "Event 7 [USER_MESSAGE]: CURRENT_CONSTRAINT");
+        assertThat(system.getValue()).doesNotContain("OLD_CONSTRAINT");
+    }
 }
