@@ -19,7 +19,7 @@ AI 虚拟伴侣应用：VRM 3D 形象、AI 角色创建与图片生成、SSE 流
 - `backend/`：Spring Boot，分层 controller / service(接口)+service/impl / mapper /
   entity / dto；领域包 ai、agent、avatar/generation、character、chat、world、image、
   security、config
-- `backend/src/main/resources/db/migration/`：Flyway 迁移（当前 V1–V27，后续以目录为准）
+- `backend/src/main/resources/db/migration/`：Flyway 迁移（当前 V1–V28，后续以目录为准）
 - `backend/src/main/resources/prompts/`：LLM prompt 模板（*.md）
 - `frontend/src/`：views / components / stores / api / utils / three / avatar / router
 - `frontend/tests/`：Node 内置测试（*.test.js）
